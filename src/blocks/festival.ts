@@ -111,13 +111,13 @@ const blocks: BlockDef[] = [
     name: '情人节 · 心动邮笺',
     category: 'body',
     tags: ['节日', '情人节', '文艺'],
-    example: ':::fest-valentine{to="致最特别的你" sign="爱在每一个平凡日子"}\n喜欢是与你分享一朵云、一杯热茶，以及生活里每一件不起眼的小事。\n\n愿往后的晨昏，都能和你慢慢走。\n:::',
+    example: ':::fest-valentine{to="致特别的你" sign="爱在每一个平凡日子"}\n喜欢是与你分享一朵云、一杯热茶，以及生活里每一件不起眼的小事。\n\n愿往后的晨昏，都能和你慢慢走。\n:::',
     render: ({ params, raw, ctx }) => {
       const c = palette(params, ctx, '#b75070', '#e9c0ca')
       return html`<section style="margin: 24px 0; padding: 5px; background: repeating-linear-gradient(135deg, ${c.tint(0.3)} 0, ${c.tint(0.3)} 8px, #fff 8px, #fff 16px, ${c.accent} 16px, ${c.accent} 24px, #fff 24px, #fff 32px); overflow-wrap: anywhere;">
         <section style="padding: 18px; background: #fffafc;">
           <section style="display: flex; align-items: center; justify-content: space-between; color: ${c.main};">
-            <span style="min-width: 0; font-size: 13px; letter-spacing: 1px;">${esc(params.to ?? '致最特别的你')}</span>
+            <span style="min-width: 0; font-size: 13px; letter-spacing: 1px;">${esc(params.to ?? '致特别的你')}</span>
             <span style="flex-shrink: 0; margin-left: 12px; border: 1px dashed ${c.main}; padding: 6px 9px; font-size: 22px;">♡</span>
           </section>
           ${prose(raw, ctx)}
@@ -243,7 +243,7 @@ const blocks: BlockDef[] = [
     name: '七夕 · 鹊桥星河',
     category: 'body',
     tags: ['节日', '七夕', '文艺'],
-    example: ':::fest-qixi{title="星河有渡，相逢有期" sub="迢迢银河，藏着一句想你"}\n越过日常的忙碌，仍想把今晚最亮的一颗星指给你看。\n\n人间烟火很长，幸好身旁是你。\n:::',
+    example: ':::fest-qixi{title="星河有渡，相逢有期" sub="迢迢银河，藏着一句想你"}\n越过日常的忙碌，仍想把今晚明亮的那颗星指给你看。\n\n人间烟火很长，幸好身旁是你。\n:::',
     render: ({ params, raw, ctx }) => {
       const c = palette(params, ctx, '#414575', '#e7c98e')
       const bridge = drawing(260, 72, html`<path d="M7 67 Q130 -14 253 67 M9 58 Q130 -23 251 58" fill="none" stroke="${c.accent}" stroke-width="1.5"/>

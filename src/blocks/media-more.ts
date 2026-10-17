@@ -48,7 +48,7 @@ const blocks: BlockDef[] = [
   },
   {
     id: 'it-trio-collage', name: '一日三景拼贴', category: 'imagetext', tags: ['清新', '旅游', '文艺'],
-    example: `:::it-trio-collage{label="WEEKEND WALK"}\n![树影下的街角](${SAMPLE_IMG('it-trio-street')})\n![转角花店](${SAMPLE_IMG('it-trio-flower')})\n![午后的窗边](${SAMPLE_IMG('it-trio-window')})\n一条小街，三次心动\n从花店走到咖啡馆，最好的路线，是允许自己随时停下。\n:::`,
+    example: `:::it-trio-collage{label="WEEKEND WALK"}\n![树影下的街角](${SAMPLE_IMG('it-trio-street')})\n![转角花店](${SAMPLE_IMG('it-trio-flower')})\n![午后的窗边](${SAMPLE_IMG('it-trio-window')})\n一条小街，三次心动\n从花店走到咖啡馆，理想的路线，是允许自己随时停下。\n:::`,
     render: ({ params, raw, ctx }) => {
       const { images, text } = extractImages(raw)
       const { first, rest } = splitFirst(text)
@@ -268,7 +268,7 @@ const blocks: BlockDef[] = [
   },
   {
     id: 'qx-choice-quiz', name: '随堂四选一', category: 'qa', tags: ['教育', '校园', '教程'],
-    example: ':::qx-choice-quiz{no="01" answer="B" explain="先明确想表达什么，再决定如何呈现，能让每一张图片都服务于内容。"}\n制作一篇图文推送，最适合先做哪一步？\nA: 给所有图片加滤镜\nB: 明确主题与阅读顺序\nC: 选尽可能多的字体\nD: 把每句话都加粗\n:::',
+    example: ':::qx-choice-quiz{no="01" answer="B" explain="先明确想表达什么，再决定如何呈现，能让每一张图片都服务于内容。"}\n制作一篇图文推送，应该先做哪一步？\nA: 给所有图片加滤镜\nB: 明确主题与阅读顺序\nC: 选尽可能多的字体\nD: 把每句话都加粗\n:::',
     params: [{ key: 'no', label: '题号', type: 'text', placeholder: '01' }, { key: 'answer', label: '正确答案', type: 'select', options: [{ value: 'A', label: 'A' }, { value: 'B', label: 'B' }, { value: 'C', label: 'C' }, { value: 'D', label: 'D' }] }, { key: 'explain', label: '解析', type: 'text' }, { key: 'color', label: '主色', type: 'color' }],
     render: ({ params, raw, ctx }) => {
       const stem: string[] = []

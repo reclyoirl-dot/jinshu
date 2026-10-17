@@ -129,7 +129,7 @@ const blocks: BlockDef[] = [
     name: '行动步骤卡组',
     category: 'body',
     tags: ['教程', '编号', '教育'],
-    example: ':::b-step-cards{title="三步整理阅读笔记"}\n先写下最触动你的那句话，不急着摘录整页。\n用自己的话解释它，再补上一个生活中的例子。\n把笔记放回主题目录，让下次的自己更容易找到。\n:::',
+    example: ':::b-step-cards{title="三步整理阅读笔记"}\n先写下让你心头一动的那句话，不急着摘录整页。\n用自己的话解释它，再补上一个生活中的例子。\n把笔记放回主题目录，让下次的自己更容易找到。\n:::',
     render: ({ params, raw, ctx }) => html`
       <section style="margin: 1.4em 0; overflow-wrap: anywhere;">
         <section style="color: #333; font-weight: bold; font-size: ${ctx.fontSize * 1.05}px; margin-bottom: 14px;">${esc(params.title ?? '从这一步开始')}</section>

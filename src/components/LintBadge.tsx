@@ -8,21 +8,37 @@ const LEVEL_STYLE: Record<LintLevel, { icon: typeof Info; color: string; label: 
   info: { icon: Info, color: 'text-slate-400', label: '提示' },
 }
 
-/** 同一类问题（如多张本地动图）合并成一条，列出所有片段 */
+/** 同一类问题（如多张本地动图、同一个极限词）合并成一条，列出所有片段 */
 function groupByMessage(issues: LintIssue[]) {
-  const groups = new Map<string, { level: LintLevel; message: string; snippets: string[] }>()
-  for (const { level, message, snippet } of issues) {
+  const groups = new Map<string, { level: LintLevel; message: string; snippets: Pick<LintIssue, 'snippet' | 'mark'>[] }>()
+  for (const { level, message, snippet, mark } of issues) {
     const g = groups.get(message) ?? { level, message, snippets: [] }
-    g.snippets.push(snippet)
+    g.snippets.push({ snippet, mark })
     groups.set(message, g)
   }
   return Array.from(groups.values())
+}
+
+/** 片段文字，mark 范围（如命中的极限词）高亮 */
+function Snippet({ snippet, mark }: Pick<LintIssue, 'snippet' | 'mark'>) {
+  if (!mark) return <>{snippet}</>
+  const [start, end] = mark
+  return (
+    <>
+      {snippet.slice(0, start)}
+      <span className="rounded-sm bg-amber-200/70 px-0.5 font-semibold text-amber-800 dark:bg-amber-500/30 dark:text-amber-200">
+        {snippet.slice(start, end)}
+      </span>
+      {snippet.slice(end)}
+    </>
+  )
 }
 
 /** 预览区顶部的「兼容检测」徽标，点击展开问题列表 */
 export default function LintBadge({ issues }: { issues: LintIssue[] }) {
   const errors = issues.filter((i) => i.level === 'error').length
   const warnings = issues.filter((i) => i.level === 'warning').length
+  const adWords = issues.filter((i) => i.rule === 'ad-extreme-word').length
   const tone = errors ? 'error' : warnings ? 'warning' : issues.length ? 'info' : 'ok'
 
   return (
@@ -56,7 +72,7 @@ export default function LintBadge({ issues }: { issues: LintIssue[] }) {
                 ? [errors && `${errors} 个错误`, warnings && `${warnings} 个警告`, issues.length - errors - warnings && `${issues.length - errors - warnings} 个提示`]
                     .filter(Boolean)
                     .join(' · ') + '，粘贴前建议处理'
-                : '检查渐变文字背景、行高、图片地址与外链'}
+                : '检查渐变文字背景、行高、图片地址、外链与广告法极限词'}
             </div>
           </div>
           {issues.length ? (
@@ -71,18 +87,25 @@ export default function LintBadge({ issues }: { issues: LintIssue[] }) {
                         {message}
                         {snippets.length > 1 && <span className="ml-1 text-slate-400">×{snippets.length}</span>}
                       </div>
-                      {snippets.filter(Boolean).map((s, i) => (
-                        <div
-                          key={i}
-                          className="mt-1 break-all rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] leading-relaxed text-slate-500 dark:bg-white/10 dark:text-slate-400"
-                        >
-                          {s}
-                        </div>
-                      ))}
+                      {snippets
+                        .filter((s) => s.snippet)
+                        .map((s, i) => (
+                          <div
+                            key={i}
+                            className="mt-1 break-all rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] leading-relaxed text-slate-500 dark:bg-white/10 dark:text-slate-400"
+                          >
+                            <Snippet {...s} />
+                          </div>
+                        ))}
                     </div>
                   </div>
                 )
               })}
+              {adWords > 0 && (
+                <div className="px-2 pb-1.5 pt-1 text-[11px] leading-relaxed text-slate-400">
+                  极限词只做提示，不影响复制；用于商品推广时，发布前建议逐条核对替换。
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex flex-col items-center gap-1.5 px-4 py-6 text-center">

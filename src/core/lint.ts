@@ -12,6 +12,7 @@ export type LintRule =
   | 'gif-not-public'
   | 'data-image'
   | 'external-link'
+  | 'ad-extreme-word'
 
 export interface LintIssue {
   rule: LintRule
@@ -19,6 +20,8 @@ export interface LintIssue {
   message: string
   /** 出问题的片段：文字摘要、图片地址或链接 */
   snippet: string
+  /** snippet 里需要高亮的范围 [start, end)，目前只有广告法极限词用到 */
+  mark?: [number, number]
 }
 
 /** 文字行高低于这个倍数时，公众号会提示「行高异常，多行文本可能重叠」 */
@@ -174,6 +177,127 @@ function resolveLineHeight(value: string | undefined, fontSize: number): TextMet
 
 const ratioOf = (m: TextMetrics) => (m.lineHeight.kind === 'factor' ? m.lineHeight.value : m.lineHeight.value / m.fontSize)
 
+/* ---------- 广告法极限词 ---------- */
+
+interface AdWord {
+  /** 正则源码，内部只能用非捕获分组 (?:…) */
+  pattern: string
+  /** 替换建议 */
+  suggest: string
+  /** 提示里显示的词，默认用命中的原文；泛匹配的「最…」统一显示，同类问题合并成一条 */
+  label?: string
+}
+
+const CJK = '[\\u4e00-\\u9fff]'
+
+/** 《广告法》第九条禁止的极限用语，按顺序匹配，具体的词写在前面以便给出针对性建议 */
+const AD_WORDS: AdWord[] = [
+  { pattern: '(?:全网|史上|历史|全年)最低价?|价格最低|最低价|最便宜', suggest: '改为「到手价」「超值价」，或直接写出具体价格' },
+  { pattern: `(?:史上|全网|全球|全国|世界|宇宙)最${CJK}`, suggest: '去掉范围词，改为「超…」「很…」，或写出可查证的数据' },
+  { pattern: '最佳', suggest: '改为「优选」「推荐」' },
+  { pattern: '最好', suggest: '改为「很好」「口碑好」' },
+  { pattern: `最(?:先进|高级|受欢迎|${CJK})`, suggest: '改为「很…」「超…」等程度词，或写出可查证的具体数据', label: '最…' },
+  { pattern: '第[一1](?!\\d)|(?<![a-z])(?:no\\.?\\s?|top\\s?)1(?!\\d)', suggest: '改为「热销」「口碑之选」；确有排名时注明榜单来源和时间' },
+  { pattern: '唯一', suggest: '改为「少有」「特色」' },
+  { pattern: '首(?:个|家|款)', suggest: '改为「全新」「新推出」；确属首创时注明出处' },
+  { pattern: '首选', suggest: '改为「推荐」「优选」' },
+  { pattern: '独家', suggest: '改为「特色」「专属」' },
+  { pattern: '顶级|顶尖', suggest: '改为「高品质」「精选」' },
+  { pattern: '极致', suggest: '改为「出色」「讲究」' },
+  { pattern: '国家级|世界级|全球级', suggest: '删掉，或写明具体的资质 / 奖项名称和出处' },
+  { pattern: '绝对', suggest: '改为「非常」「十分」' },
+  { pattern: '(?<![\\d.])100\\s?[%％]|百分之?百', suggest: '改为可查证的具体数据或删掉；成分含量这类可验证的事实可以保留' },
+  { pattern: '万能', suggest: '改为「多用途」「适用多种场景」' },
+  { pattern: '永久', suggest: '改为「长期」，或写明具体期限' },
+]
+
+/** 白名单：含极限词字样的常用词，先把它们遮住再匹配，避免误报 */
+const AD_WHITELIST = [
+  // 时间、顺序、数量上下限：最近 / 最后一天 / 每人最多领 3 张 / 最高立减 50
+  '最(?:近|后|终|初|早|晚|迟|少)',
+  '最多(?!人)',
+  '最先(?!进)',
+  '(?<!全网|史上|历史|全年)最(?:高|低|长|短|快)(?=\\s*(?:可|立?减|返|省|享|领|抵|送|[¥￥]|\\d))',
+  // 行文常用：最重要的是 / 最好先备份
+  '最(?:重要|关键|主要|基本|常见)',
+  '最好(?=先|不要|别|还是|提前|能|在)',
+  // 序数和列举：第一次 / 第一步 / 第一张图 / 第一时间 / 第一，打开设置（「第一名」「第一家」「第一款」仍算排名）
+  '第[一1](?=[次步天年月周期章节篇首句段页行列条点课讲轮批届季集层项种类阶个只张本件位份杯口顿场班缕束道门台辆座封颗朵片块根支枚盒包套部]|时间|眼|印象|反应|感觉)',
+  '(?<=^|[。！？；：，、\\s])第一(?=[，、：:])',
+  // 技术名词
+  '最佳实践',
+  '最[大小](?:值|化)',
+  '唯一(?:标识|性|索引|值|键)',
+  '绝对(?:值|路径|地址|定位|链接|引用)',
+  '顶级域',
+  '首选项',
+  '永久链接',
+]
+
+const AD_WORD_RE = new RegExp(AD_WORDS.map((w) => `(${w.pattern})`).join('|'), 'gi')
+const AD_WHITELIST_RE = new RegExp(AD_WHITELIST.join('|'), 'g')
+/** 命中词前后各带几个字 */
+const AD_CONTEXT = 6
+
+/** 文字跨这些行内标签时仍连成一句，如「<strong>最</strong>好」 */
+const INLINE_TAGS = new Set(['a', 'abbr', 'b', 'cite', 'del', 'em', 'font', 'i', 'ins', 'kbd', 'mark', 'q', 's', 'small', 'span', 'strong', 'sub', 'sup', 'u', 'tspan', 'textpath'])
+/** 不扫描：代码不是宣传文案（如 CSS 里的 width: 100%），SVG 的 title / desc 不会显示 */
+const SKIP_TAGS = new Set(['pre', 'code', 'style', 'script', 'title', 'desc', 'metadata'])
+
+/** 收集可见文字，按块级元素切段（词语不跨段拼接）；SVG 里只算 <text> 中的文字 */
+function visibleParagraphs(root: Element): string[] {
+  const out: string[] = []
+  let cur = ''
+  const flush = () => {
+    const t = cur.replace(/\s+/g, ' ').trim()
+    if (t) out.push(t)
+    cur = ''
+  }
+  const walk = (el: Element, svg: 'none' | 'svg' | 'text') => {
+    for (const node of Array.from(el.childNodes)) {
+      if (node.nodeType === 3) {
+        if (svg !== 'svg') cur += node.nodeValue ?? ''
+        continue
+      }
+      if (node.nodeType !== 1) continue
+      const child = node as Element
+      const tag = child.tagName.toLowerCase()
+      if (SKIP_TAGS.has(tag)) continue
+      const mode = tag === 'svg' ? 'svg' : tag === 'text' && svg !== 'none' ? 'text' : svg
+      const inline = INLINE_TAGS.has(tag)
+      if (!inline) flush()
+      walk(child, mode)
+      if (!inline) flush()
+    }
+  }
+  walk(root, 'none')
+  flush()
+  return out
+}
+
+/** 在一段文字里找极限词，返回提示用的词、替换建议和带上下文的片段 */
+function findAdWords(text: string) {
+  const masked = text.replace(AD_WHITELIST_RE, (m) => '\u0000'.repeat(m.length))
+  const hits: { word: string; suggest: string; snippet: string; mark: [number, number] }[] = []
+  for (const m of masked.matchAll(AD_WORD_RE)) {
+    const start = m.index ?? 0
+    const end = start + m[0].length
+    const from = Math.max(0, start - AD_CONTEXT)
+    const to = Math.min(text.length, end + AD_CONTEXT)
+    const head = from > 0 ? '…' : ''
+    const before = head + text.slice(from, start)
+    const word = text.slice(start, end)
+    const def = AD_WORDS[m.slice(1).findIndex((g) => g !== undefined)]
+    hits.push({
+      word: def.label ?? word,
+      suggest: def.suggest,
+      snippet: before + word + text.slice(end, to) + (to < text.length ? '…' : ''),
+      mark: [before.length, before.length + word.length],
+    })
+  }
+  return hits
+}
+
 /* ---------- 检测 ---------- */
 
 /** 检测 HTML（通常是 renderArticle 的输出），按严重程度排序返回问题列表 */
@@ -282,6 +406,13 @@ export function lintHtml(html: string): LintIssue[] {
     const href = a.getAttribute('href') ?? ''
     if (!href || href.startsWith('#') || isWechatLink(href)) continue
     add({ rule: 'external-link', level: 'warning', message: '公众号正文不支持外链，点击无效；可开启「外链转脚注」', snippet: href })
+  }
+
+  // 5. 广告法极限词：推广文案里写「最低价」「第一」「100% 有效」可能被认定违规，只提示、不影响复制
+  for (const text of visibleParagraphs(doc.body)) {
+    for (const { word, suggest, snippet, mark } of findAdWords(text)) {
+      add({ rule: 'ad-extreme-word', level: 'warning', message: `疑似广告法极限词「${word}」，建议${suggest}`, snippet, mark })
+    }
   }
 
   return issues.sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level])
