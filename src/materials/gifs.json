@@ -665,5 +665,52 @@
     "display": "36%",
     "variants": null,
     "defaultColor": null
+  },
+  {
+    "id": "ec-carnival",
+    "name": "双十一狂欢灯牌",
+    "category": "title",
+    "tags": [
+      "电商",
+      "节日",
+      "双十一"
+    ],
+    "width": 640,
+    "height": 200,
+    "display": "100%",
+    "variants": null,
+    "defaultColor": null
+  },
+  {
+    "id": "ec-hongbao-rain",
+    "name": "双十一红包雨",
+    "category": "title",
+    "tags": [
+      "电商",
+      "节日",
+      "双十一",
+      "红包"
+    ],
+    "width": 640,
+    "height": 220,
+    "display": "100%",
+    "variants": null,
+    "defaultColor": null
+  },
+  {
+    "id": "ec-flash-tag",
+    "name": "限时抢购闪光标签",
+    "category": "title",
+    "tags": [
+      "电商",
+      "节日",
+      "双十一",
+      "潮流"
+    ],
+    "width": 360,
+    "height": 140,
+    "display": "56%",
+    "variants": null,
+    "defaultColor": null
   }
 ]
