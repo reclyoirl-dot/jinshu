@@ -7,6 +7,7 @@ import {
   FileText,
   FileUp,
   Github,
+  Image as ImageIcon,
   LayoutGrid,
   Moon,
   Plus,
@@ -20,6 +21,7 @@ import type { LintIssue } from '../core/lint'
 import type { RenderResult } from '../core/render'
 import { escapeHtml } from '../core/render/attrs'
 import { useCurrentDoc, useStudio } from '../store'
+import { openCoverMaker } from '../store/ui'
 import { toast } from '../toast'
 import { Popover, cx, iconBtn } from './ui'
 
@@ -216,6 +218,9 @@ export default function Header({ rendered, issues }: { rendered: RenderResult; i
             </div>
           )}
         </Popover>
+        <button className={cx(iconBtn, 'hidden sm:inline-flex')} onClick={openCoverMaker} title="公众号封面">
+          <ImageIcon size={18} />
+        </button>
         <button className={iconBtn} onClick={() => setDark(!dark)} title={dark ? '浅色界面' : '深色界面'}>
           {dark ? <Sun size={18} /> : <Moon size={18} />}
         </button>

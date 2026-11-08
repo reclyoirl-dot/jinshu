@@ -1,4 +1,5 @@
-import { LayoutTemplate, Palette, Shapes } from 'lucide-react'
+import { Image as ImageIcon, LayoutTemplate, Palette, Shapes } from 'lucide-react'
+import CoverPanel from './CoverPanel'
 import MaterialPanel from './MaterialPanel'
 import TemplatePanel from './TemplatePanel'
 import { useUi } from '../store/ui'
@@ -18,6 +19,7 @@ export default function StyleCenter({ onInserted }: { onInserted?: () => void })
             { value: 'materials', label: <><Shapes size={15} /> 素材</> },
             { value: 'themes', label: <><Palette size={15} /> 主题</> },
             { value: 'templates', label: <><LayoutTemplate size={15} /> 模板</> },
+            { value: 'cover', label: <><ImageIcon size={15} /> 封面</> },
           ]}
         />
       </div>
@@ -31,6 +33,11 @@ export default function StyleCenter({ onInserted }: { onInserted?: () => void })
         {tab === 'templates' && (
           <div className="thin-scroll h-full overflow-y-auto">
             <TemplatePanel onApplied={onInserted} />
+          </div>
+        )}
+        {tab === 'cover' && (
+          <div className="thin-scroll h-full overflow-y-auto">
+            <CoverPanel />
           </div>
         )}
       </div>

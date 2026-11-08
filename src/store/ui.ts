@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type StyleTab = 'materials' | 'themes' | 'templates'
+export type StyleTab = 'materials' | 'themes' | 'templates' | 'cover'
 export type MobileTab = 'style' | 'edit' | 'preview'
 
 interface UiState {
@@ -22,6 +22,9 @@ export const useUi = create<UiState>((set) => ({
   setMobileTab: (mobileTab) => set({ mobileTab }),
   clearFocusSection: () => set({ focusSection: null }),
 }))
+
+/** 打开「样式中心 → 封面」 */
+export const openCoverMaker = () => useUi.setState({ styleTab: 'cover', mobileTab: 'style' })
 
 /** 打开「主题 → 图床设置」 */
 export const openImageHostSettings = () => useUi.setState({ styleTab: 'themes', mobileTab: 'style', focusSection: 'imageHost' })
