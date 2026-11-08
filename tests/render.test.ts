@@ -257,6 +257,109 @@ describe('兼容检测', () => {
   })
 })
 
+describe('广告法极限词', () => {
+  const adIssues = (html: string) => lintHtml(html).filter((i) => i.rule === 'ad-extreme-word')
+  /** 命中的词（按 mark 从片段里取出） */
+  const hits = (text: string) => adIssues(`<p>${text}</p>`).map((i) => i.snippet.slice(...i.mark!))
+
+  it('命中时给出 warning、替换建议和带上下文的片段', () => {
+    const [issue] = adIssues('<p>今天全网最低价，手慢无</p>')
+    expect(issue.level).toBe('warning')
+    expect(issue.message).toBe('疑似广告法极限词「全网最低价」，建议改为「到手价」「超值价」，或直接写出具体价格')
+    expect(issue.snippet).toBe('今天全网最低价，手慢无')
+    expect(issue.mark).toEqual([2, 7])
+    // 前后各带 6 个字，截断处用省略号
+    const [long] = adIssues('<p>双十一当天零点开抢，这款面霜绝对安全，敏感肌也能放心用</p>')
+    expect(long.snippet).toBe('…抢，这款面霜绝对安全，敏感肌…')
+    expect(long.snippet.slice(...long.mark!)).toBe('绝对')
+  })
+
+  it.each([
+    ['这款是最佳选择', '最佳'],
+    ['最好用的笔记软件', '最好'],
+    ['同类里最便宜的一款', '最便宜'],
+    ['全网最低 5 折', '全网最低'],
+    ['史上最强配置', '史上最强'],
+    ['年轻人最爱的颜色', '最爱'],
+    ['最先进的工艺', '最先进'],
+    ['连续三年销量第一', '第一'],
+    ['获得第一名', '第一'],
+    ['人气 NO.1 单品', 'NO.1'],
+    ['行业唯一的选择', '唯一'],
+    ['国内首个上线', '首个'],
+    ['独家配方', '独家'],
+    ['顶级面料', '顶级'],
+    ['极致体验', '极致'],
+    ['国家级认证', '国家级'],
+    ['世界级工艺', '世界级'],
+    ['100% 有效', '100%'],
+    ['百分百好评', '百分百'],
+    ['万能清洁剂', '万能'],
+    ['永久免费', '永久'],
+  ])('命中：%s', (text, word) => {
+    expect(hits(text)).toEqual([word])
+  })
+
+  it('泛匹配的「最…」合并成一条提示', () => {
+    const issues = adIssues('<p>最火的单品</p><p>最美的颜色</p>')
+    expect(issues.map((i) => i.snippet.slice(...i.mark!))).toEqual(['最火', '最美'])
+    expect(new Set(issues.map((i) => i.message)).size).toBe(1)
+    expect(issues[0].message).toContain('「最…」')
+  })
+
+  it('扫描行内标签拼起来的文字和 SVG 里的 <text>', () => {
+    expect(hits('<strong>最</strong>好的礼物')).toEqual(['最好'])
+    const svg = '<svg viewBox="0 0 300 60"><title>最佳</title><text x="10" y="20">全场最低价</text><text x="10" y="40"><tspan>独家</tspan>首发</text></svg>'
+    expect(adIssues(`<section>${svg}</section>`).map((i) => i.snippet.slice(...i.mark!))).toEqual(['最低价', '独家'])
+  })
+
+  it('不命中：普通文字、代码、属性，以及不同段落之间不拼接', () => {
+    expect(hits('双十一好物推荐，满 300 减 50')).toEqual([])
+    expect(adIssues('<pre><code>width: 100%; /* 最好 */</code></pre><p>用 <code>max</code> 取最大值</p>')).toEqual([])
+    expect(adIssues('<img src="https://x.com/a.png" alt="最佳"><section style="width: 100%;">好物</section>')).toEqual([])
+    expect(adIssues('<p>最</p><p>好</p>')).toEqual([])
+    expect(adIssues('<svg viewBox="0 0 10 10"><desc>第一</desc><rect width="10" height="10"/></svg>')).toEqual([])
+  })
+
+  it.each([
+    '最近上新',
+    '活动最后一天',
+    '最终解释权归商家所有',
+    '最初的想法',
+    '每人最多领 3 张',
+    '最高立减 50 元',
+    '最低可享 8 折',
+    '最好先备份数据',
+    '最重要的是坚持',
+    '第一次下单',
+    '第一步：登录后台',
+    '第一张图',
+    '下单后第一时间发货',
+    '第一，打开设置',
+    '史上最后一次',
+    '团队的最佳实践',
+    '使用绝对路径',
+    '顶级域名',
+    '唯一标识',
+  ])('白名单：%s', (text) => {
+    expect(hits(text)).toEqual([])
+  })
+
+  it('白名单不吞掉旁边的极限词', () => {
+    expect(hits('最近最火的单品')).toEqual(['最火'])
+    expect(hits('第一次买到最便宜的')).toEqual(['最便宜'])
+  })
+
+  it('所有素材示例都不含极限词', () => {
+    const found = blocks.flatMap((b) => adIssues(render(b.example)).map((i) => `${b.id} → ${i.snippet}`))
+    expect(found).toEqual([])
+  })
+
+  it.each(templates.map((t) => [t.id, t] as const))('模板 %s 不含极限词', (_id, tpl) => {
+    expect(adIssues(render(tpl.content, tpl.theme)).map((i) => i.snippet)).toEqual([])
+  })
+})
+
 describe('AI 技能包', async () => {
   const fs = await import('node:fs')
   const dirs = fs.readdirSync('skills').filter((d) => fs.existsSync(`skills/${d}/SKILL.md`))
