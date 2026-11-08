@@ -10,7 +10,7 @@
 素材语法简单到 AI 一学就会，让 Claude / ChatGPT 直接写出排好版的文章。
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-07c160.svg)](LICENSE)
-[![素材](https://img.shields.io/badge/素材-205-ff8a00.svg)](https://reclyoirl-dot.github.io/jinshu/gallery.html)
+[![素材](https://img.shields.io/badge/素材-220-ff8a00.svg)](https://reclyoirl-dot.github.io/jinshu/gallery.html)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-1e80ff.svg)](docs/CONTRIBUTING.md)
 [![GitHub stars](https://img.shields.io/github/stars/reclyoirl-dot/jinshu?style=social)](https://github.com/reclyoirl-dot/jinshu)
 
@@ -25,7 +25,7 @@
 市面上的 Markdown 公众号编辑器大多只有「整篇主题」；秀米、135 素材很多，但不能用 Markdown 写。锦书想把两边的好处放在一起：
 
 - **📝 Markdown 写作，秀米级素材**：标题、卡片、问答、图文、分割线、关注引导、节日素材，点一下就插入，排版跟着主题色自动变化。
-- **🎞️ 动图 + 🖱️ SVG 点击互动**：37 款 GIF 动图（大多有 5 种配色），30 款 SVG 动效。「点击揭晓答案」「点击拆礼物」「点击翻面」这类互动，**粘贴到公众号后依然可以点**。
+- **🎞️ 动图 + 🖱️ SVG 点击互动**：40 款 GIF 动图（大多有 5 种配色），33 款 SVG 动效。「点击揭晓答案」「点击拆礼物」「点击翻面」这类互动，**粘贴到公众号后依然可以点**。
 - **🤖 对 AI 友好**：素材就是一行 `:::素材名{参数}`，配合[素材手册](docs/MATERIALS.md)和 [AI 技能包](skills/)，让 AI 写文章时顺手把排版也做了。
 - **🧩 素材即代码**：每个素材都是一个小文件，提一个 PR 就能贡献，测试会自动检查公众号兼容性。
 - **🖼️ 顺手的编辑体验**：粘贴或拖入图片自动上传到你的图床（GitHub / 七牛 / 阿里云 OSS）；点击预览里的素材，就能在参数面板里改文字和颜色。
@@ -35,7 +35,7 @@
 
 <p align="center"><img src="public/showcase/materials.png" alt="素材示例" /></p>
 
-> 以上都是真实渲染效果。全部 205 个素材见 👉 [素材总览页](https://reclyoirl-dot.github.io/jinshu/gallery.html)
+> 以上都是真实渲染效果。全部 220 个素材见 👉 [素材总览页](https://reclyoirl-dot.github.io/jinshu/gallery.html)
 
 ### 动图
 
@@ -132,7 +132,7 @@ pnpm gifs      # 重新生成动图素材（见贡献指南）
 
 ## 🗺️ 路线图
 
-- [x] 8 套主题、205 个素材、6 套整篇模板
+- [x] 8 套主题、220 个素材、7 套整篇模板
 - [x] GIF 动图生成管线、SVG 点击互动
 - [x] 公众号兼容检测（渐变背景、行高、本地图片等）
 - [x] 素材手册与 AI 技能包（Claude Code / Codex）
@@ -168,7 +168,7 @@ pnpm gifs      # 重新生成动图素材（见贡献指南）
 **JinShu (锦书)** is an open-source Markdown editor for WeChat Official Account articles.
 
 - Write in Markdown and insert **200+ styled blocks**: titles, cards, Q&A, dividers, follow prompts, festival designs.
-- **37 animated GIFs** and **30 SVG animations**, including tap-to-reveal and flip cards that stay interactive after pasting into the WeChat editor.
+- **40 animated GIFs** and **33 SVG animations**, including tap-to-reveal and flip cards that stay interactive after pasting into the WeChat editor.
 - A plain-text block syntax (`:::block-id{param="value"}`) that LLMs can write directly; see [docs/MATERIALS.md](docs/MATERIALS.md) and the [AI skill](skills/).
 - Pure front-end, MIT licensed, deployable to GitHub Pages.
 

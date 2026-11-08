@@ -5,9 +5,9 @@ description: 用「锦书 JinShu」的 `:::素材id{参数}` 语法写出带排�
 
 # 锦书 JinShu · 公众号排版
 
-「锦书 JinShu」是一个公众号 Markdown 排版编辑器。文章就是普通 Markdown，再用 `:::素材id{参数}` 插入 205 个排版素材（标题、卡片、问答、图文、分割线、引导、结尾、GIF 动图、SVG 动画与点击互动）。你写出的 Markdown 粘贴进锦书编辑器，就能看到排好版的效果，再一键复制到公众号后台。
+「锦书 JinShu」是一个公众号 Markdown 排版编辑器。文章就是普通 Markdown，再用 `:::素材id{参数}` 插入 220 个排版素材（标题、卡片、问答、图文、分割线、引导、结尾、节日与电商、GIF 动图、SVG 动画与点击互动）。你写出的 Markdown 粘贴进锦书编辑器，就能看到排好版的效果，再一键复制到公众号后台。
 
-**完整素材清单**：仓库里的 [`docs/MATERIALS.md`](../../docs/MATERIALS.md)（由 `pnpm catalog` 自动生成，含每个素材的参数和示例）。不在仓库里时，从 `https://raw.githubusercontent.com/reclyoirl-dot/jinshu/main/docs/MATERIALS.md` 获取。下文的「常用素材速查」覆盖了大多数场景；需要更特别的样式（节日、电商价签、拼图等）时再查完整手册，**只使用手册里存在的 id**。
+**完整素材清单**：仓库里的 [`docs/MATERIALS.md`](../../docs/MATERIALS.md)（由 `pnpm catalog` 自动生成，含每个素材的参数和示例）。不在仓库里时，从 `https://raw.githubusercontent.com/reclyoirl-dot/jinshu/main/docs/MATERIALS.md` 获取。下文的「按位置挑素材」和「双十一 / 电商素材」覆盖了大多数场景；需要更特别的样式（节日、拼图等）时再查完整手册，**只使用手册里存在的 id**。
 
 ## 工作流程
 
@@ -43,6 +43,34 @@ description: 用「锦书 JinShu」的 `:::素材id{参数}` 语法写出带排�
 - **GIF 动图**（`gif-*`）：关注引导、分享点赞、分割线、节日氛围（`gif-lantern`、`gif-moon`、`gif-fireworks`、`gif-snow`）。很多动图支持 `color=blue|green|red|orange|purple` 配色，挑一个与主色接近的。GIF 一篇 2–4 个就够。
 - GIF 需要编辑器部署在公网才能被公众号抓取；如果用户在本地 `localhost` 使用，提醒他们在「主题 → 动图素材地址」里填写公网地址，或少用 GIF。
 
+### 双十一 / 电商素材
+
+写双十一、618、店铺上新、好物推荐这类带货推文时，优先用下面这组以 ec- 开头的素材和 3 个电商动图。整篇模板「双十一好物推荐」就是用它们排的，可以照着搭。
+
+- **配色**：默认是独立的双十一红 / 橙 / 金，**不跟随文章主色**；想统一成主色时，给素材加 `color=#e85d75` 这样的十六进制色值。3 个电商动图没有配色变体，不要传 `color`。
+- **价格与规则用真实信息**：原价、到手价、满减门槛、发货与售后承诺都要来自用户提供的资料，没有就留空或请用户补充，不要编造；到手价旁建议加一句「以下单页实际显示为准」。
+- **公众号正文不能放外链**：下单入口写成文字（「阅读原文」、菜单栏、小程序码），放在 `ec-order-btn` 的 `sub` 或 `ec-shop-card` 的正文里。
+
+| 素材 | 用法 | 示例开头行 |
+| --- | --- | --- |
+| `ec-countdown-title` | 开篇翻牌倒计时大标题；内容一行写主标题，`days` 填距开抢的天数，`date` 写开抢时间 | `:::ec-countdown-title{days="03" sub="DOUBLE 11 · 好价季" date="11月11日 00:00 准时开抢"}` |
+| `ec-tag-title` | 价签样式的分会场 / 章节标题，整篇统一用它，`no` 依次 01、02、03；内容一行写标题 | `:::ec-tag-title{no="01" sub="数码家电分会场"}` |
+| `ec-price-compare` | 单品到手价对比卡：内容可先放一张商品图，再一行商品名、其余写卖点；自动算出「立省」和折扣 | `:::ec-price-compare{original="1299" price="899" label="双十一到手价" note="以下单页实际显示为准"}` |
+| `ec-rules` | 满减 / 店铺券 / 红包叠加规则，每行一条「名称：说明」，自动编号；`result` 写一笔算账示例 | `:::ec-rules{title="今年的优惠这样叠" result="599 − 50 − 30 − 20 = 到手 499 元"}` |
+| `ec-goods-list` | 购物小票式好物清单，每行「名称｜卖点｜价格」，价格都是数字时自动合计 | `:::ec-goods-list{title="双十一囤货小票" no="NO.1111"}` |
+| `ec-selling-points` | 商品卖点三栏，每行「图标｜卖点｜说明」，3 条一排；只写两段时用序号代替图标 | `:::ec-selling-points{title="为什么值得入手"}` |
+| `ec-faq` | 购买须知 / 售后问答，`Q：` 开头是问题、`A：` 开头是回答，可写多组 | `:::ec-faq{title="购买须知" note="还有其他问题？欢迎在评论区留言"}` |
+| `ec-order-btn` | 下单引导按钮（只是视觉引导，不能点击）；内容一行写按钮上方的提示，`sub` 写清下单入口 | `:::ec-order-btn{button="立即抢购" badge="好价" sub="点击文末「阅读原文」，直达活动页"}` |
+| `ec-shop-card` | 店铺 / 小程序引导卡：内容可放店铺头像图，再一行写进店方式；`perks` 用逗号分隔服务标签 | `:::ec-shop-card{name="店铺名" sub="小程序商城 · 双十一会场已开启" button="进店逛逛" perks="全场包邮,7 天无理由,运费险"}` |
+| `ec-flash-sale` | SVG 秒杀横幅，进度条自动增长；内容一行写商品与秒杀价，`sold` 是已抢百分比（0–100） | `:::ec-flash-sale{time="20:00 场" sold="76"}` |
+| `ec-coupon` | SVG 点击领券（互动），点击后变成「已领取 ✓」；内容第一行写券名、第二行写有效期 | `:::ec-coupon{amount="50" cond="满 299 可用"}` |
+| `ec-red-packet` | SVG 点击拆红包（互动），点击后弹出红包金额；内容 1–3 行写红包说明 | `:::ec-red-packet{amount="11.11" label="无门槛红包" from="店铺名"}` |
+| `gif-ec-carnival` | 双十一狂欢灯牌动图，放在文章最前面代替关注引导 GIF | `:::gif-ec-carnival`（无参数，下一行写 `:::`） |
+| `gif-ec-hongbao-rain` | 红包雨动图，放在领券、红包等福利段落前后 | `:::gif-ec-hongbao-rain`（无参数） |
+| `gif-ec-flash-tag` | 限时抢购闪光标签动图，放在秒杀、限时价段落前 | `:::gif-ec-flash-tag`（无参数） |
+
+一篇带货推文的经验搭配：1 个电商动图 + `ec-countdown-title` 开篇 + 每个分会场一个 `ec-tag-title`，正文素材挑 3–5 个，`ec-coupon` / `ec-red-packet` 这类互动 1–2 个，结尾用 `ec-faq` 加 `ec-order-btn` 或 `ec-shop-card` 收尾。
+
 ## 语法规则
 
 ```markdown
@@ -62,7 +90,7 @@ description: 用「锦书 JinShu」的 `:::素材id{参数}` 语法写出带排�
   ```
 
 - **嵌套**：素材里可以放素材，各自用 `:::` 结尾，按顺序配对。
-- **颜色**：所有素材自动跟随主色；单个素材可以用 `color=#e85d75` 覆盖（十六进制）。GIF 的 `color` 是配色名（`blue` 等），不是色值。
+- **颜色**：素材自动跟随主色（电商素材除外，默认双十一红，见上一节）；单个素材可以用 `color=#e85d75` 覆盖（十六进制）。GIF 的 `color` 是配色名（`blue` 等），不是色值。
 - 普通 Markdown 照常用：`##` 标题、`**加粗**`、列表、引用、表格、代码块都会按主题排版。不想用素材的章节，直接用 `##` 也完全可以。
 
 ## 公众号限制（写作时就要避开）
@@ -82,7 +110,9 @@ description: 用「锦书 JinShu」的 `:::素材id{参数}` 语法写出带排�
 
 **节日推文**：节日 GIF（`gif-lantern` / `gif-moon` / `gif-fireworks` / `gif-snow`）→ 对应 `fest-*` 卡片（在手册里搜节日名，如 `fest-mid-autumn-moon`、`fest-spring-fu`）→ `svg-gift-open` 拆礼物 → `gif-actions`
 
-**电商 / 活动**：`gif-new` 或 `gif-countdown-three` → `b-price-offer{price="..." original="..."}` → `b-info-summary{label="活动速览"}` → `sv-glow-claim` 点击领取 → `svg-marquee` 公告
+**双十一 / 电商好物**：`gif-ec-carnival` → `ec-countdown-title` 倒计时 → `ec-coupon` 领券 → 每个分会场 `ec-tag-title{no="01"}` + `ec-price-compare` / `ec-selling-points` → `ec-rules` 优惠规则 → `ec-goods-list` 清单 → `ec-faq` → `ec-order-btn` → `ec-shop-card`
+
+**通用活动 / 促销**：`gif-new` 或 `gif-countdown-three` → `b-price-offer{price="..." original="..."}` → `b-info-summary{label="活动速览"}` → `sv-glow-claim` 点击领取 → `svg-marquee` 公告
 
 ## 完整示例
 

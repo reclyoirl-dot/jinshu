@@ -11,8 +11,8 @@ const modules = import.meta.glob<{ default: BlockDef | BlockDef[] }>(['./*.ts', 
 
 const order = BLOCK_CATEGORIES.map((c) => c.id)
 
-/** 同一分类内的排序：扩展素材在前，基础素材其次，节日素材最后 */
-const filePriority = (path: string) => (path.includes('festival') ? 2 : path.includes('-more') ? 0 : 1)
+/** 同一分类内的排序：扩展素材在前，基础素材其次，节日 / 电商等主题素材包最后 */
+const filePriority = (path: string) => (/festival|ecommerce/.test(path) ? 2 : path.includes('-more') ? 0 : 1)
 
 export const blocks: BlockDef[] = Object.entries(modules)
   .flatMap(([path, m]) => (Array.isArray(m.default) ? m.default : [m.default]).map((b) => ({ b, p: filePriority(path) })))
