@@ -24,10 +24,12 @@ import {
 import { Fragment, useEffect, useRef } from 'react'
 import { activeBlockTracker, publishActiveBlock, useActiveBlock } from '../activeBlock'
 import { getEditorView, insertBlock, prefixLines, setEditorView, wrapSelection } from '../editorBridge'
+import { exportMarkdown } from '../exportMarkdown'
 import { ensureImageHost, imageDropPaste, uploadImagesToEditor, uploadTracker } from '../imageUpload'
 import { registerScroll } from '../scrollSync'
 import { useCurrentDoc, useStudio } from '../store'
 import BlockParamsPanel from './BlockParamsPanel'
+import ParagraphStylePicker from './ParagraphStylePicker'
 import { cx, iconBtn } from './ui'
 
 const editorTheme = EditorView.theme({
@@ -49,6 +51,13 @@ const extensions = [
     keymap.of([
       { key: 'Mod-b', run: (v) => wrapSelection('**', '**', '加粗文字', v) },
       { key: 'Mod-i', run: (v) => wrapSelection('*', '*', '斜体文字', v) },
+      {
+        key: 'Mod-s',
+        run: (view) => {
+          exportMarkdown(view.state.doc.toString())
+          return true
+        },
+      },
     ]),
   ),
 ]
@@ -115,41 +124,45 @@ export default function EditorPane() {
 
   return (
     <div className="flex h-full min-w-0 flex-col bg-white dark:bg-[#1b1d23]">
-      <div className="thin-scroll flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-slate-200/80 px-2 dark:border-white/10">
-        {GROUPS.map((group, gi) => (
-          <Fragment key={gi}>
-            {gi > 0 && <span className="mx-1 h-5 w-px shrink-0 bg-slate-200 dark:bg-white/10" />}
-            {group.map(({ icon: Icon, title, run }) => (
-              <button key={title} className={cx(iconBtn, 'h-8 w-8')} title={title} onMouseDown={(e) => e.preventDefault()} onClick={run}>
-                <Icon size={17} />
-              </button>
-            ))}
-          </Fragment>
-        ))}
-        <span className="mx-1 h-5 w-px shrink-0 bg-slate-200 dark:bg-white/10" />
-        <button
-          className={cx(iconBtn, 'h-8 w-auto gap-1 px-2 text-xs font-medium')}
-          title="上传图片（也可以直接粘贴截图或拖入图片）"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={pickImages}
-        >
-          <ImageUp size={17} /> <span className="hidden xl:inline">上传图片</span>
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          multiple
-          hidden
-          onChange={(e) => {
-            const view = getEditorView()
-            if (view && e.target.files) uploadImagesToEditor(Array.from(e.target.files), view)
-            e.target.value = ''
-          }}
-        />
+      <div className="flex h-12 shrink-0 border-b border-slate-200/80 dark:border-white/10">
+        <ParagraphStylePicker key={doc.id} />
+        <div className="thin-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-2">
+          {GROUPS.map((group, gi) => (
+            <Fragment key={gi}>
+              {gi > 0 && <span className="mx-1 h-5 w-px shrink-0 bg-slate-200 dark:bg-white/10" />}
+              {group.map(({ icon: Icon, title, run }) => (
+                <button key={title} className={cx(iconBtn, 'h-8 w-8')} title={title} onMouseDown={(e) => e.preventDefault()} onClick={run}>
+                  <Icon size={17} />
+                </button>
+              ))}
+            </Fragment>
+          ))}
+          <span className="mx-1 h-5 w-px shrink-0 bg-slate-200 dark:bg-white/10" />
+          <button
+            className={cx(iconBtn, 'h-8 w-auto gap-1 px-2 text-xs font-medium')}
+            title="上传图片（也可以直接粘贴截图或拖入图片）"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={pickImages}
+          >
+            <ImageUp size={17} /> <span className="hidden xl:inline">上传图片</span>
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              const view = getEditorView()
+              if (view && e.target.files) uploadImagesToEditor(Array.from(e.target.files), view)
+              e.target.value = ''
+            }}
+          />
+        </div>
       </div>
       <div className="relative min-h-0 flex-1">
         <CodeMirror
+          key={doc.id}
           value={doc.content}
           height="100%"
           theme={dark ? 'dark' : 'light'}

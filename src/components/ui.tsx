@@ -77,7 +77,7 @@ export function Popover({
   trigger: (open: boolean, toggle: () => void) => ReactNode
   children: (close: () => void) => ReactNode
   align?: 'left' | 'right'
-  width?: number
+  width?: number | string
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)

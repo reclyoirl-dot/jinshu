@@ -16,16 +16,15 @@ import {
 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { APP_NAME, APP_NAME_EN, APP_SLOGAN, REPO_URL } from '../config'
-import { copyRichText, downloadFile } from '../core/clipboard'
+import { copyRichText, downloadFile, safeName } from '../core/clipboard'
 import type { LintIssue } from '../core/lint'
 import type { RenderResult } from '../core/render'
 import { escapeHtml } from '../core/render/attrs'
+import { exportMarkdown } from '../exportMarkdown'
 import { useCurrentDoc, useStudio } from '../store'
 import { openCoverMaker } from '../store/ui'
 import { toast } from '../toast'
 import { Popover, cx, iconBtn } from './ui'
-
-const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, '_').slice(0, 40) || 'article'
 
 function timeAgo(ts: number) {
   const m = Math.floor((Date.now() - ts) / 60000)
@@ -44,12 +43,12 @@ function DocMenu() {
 
   return (
     <Popover
-      width={320}
+      width="min(320px, calc(100vw - 4rem))"
       trigger={(open, toggle) => (
         <button
           onClick={toggle}
           className={cx(
-            'flex h-9 max-w-[13rem] items-center gap-2 rounded-lg border px-3 text-sm transition-colors sm:max-w-[20rem]',
+            'flex h-9 max-w-full items-center gap-2 rounded-lg border px-3 text-sm transition-colors',
             open
               ? 'border-brand/40 bg-brand/5'
               : 'border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-white/5',
@@ -164,7 +163,7 @@ export default function Header({ rendered, issues }: { rendered: RenderResult; i
       </a>
 
       <div className="mx-1 hidden h-6 w-px bg-slate-200 dark:bg-white/10 sm:block" />
-      <DocMenu />
+      <div className="min-w-0 max-w-[13rem] sm:max-w-[20rem]"><DocMenu /></div>
 
       <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
         <button className={cx(iconBtn, 'hidden md:inline-flex')} onClick={() => fileRef.current?.click()} title="导入 Markdown 文件">
@@ -195,8 +194,8 @@ export default function Header({ rendered, issues }: { rendered: RenderResult; i
                 {
                   icon: FileText,
                   label: '导出 Markdown',
-                  hint: '.md 源文件',
-                  run: () => downloadFile(`${safeName(doc.title)}.md`, doc.content, 'text/markdown'),
+                  hint: 'Ctrl+S / ⌘S',
+                  run: () => exportMarkdown(doc.content, doc.title),
                 },
                 { icon: FileCode2, label: '导出 HTML', hint: '内联样式网页', run: exportHtml },
               ].map(({ icon: Icon, label, hint, run }) => (

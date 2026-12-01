@@ -7,6 +7,7 @@ import type { BlockContext } from '../types'
 import { escapeHtml, parseAttrs } from './attrs'
 
 export interface RenderEnv {
+  references?: Record<string, { title: string; href: string }>
   primary: string
   fontSize: number
   assetBase: string

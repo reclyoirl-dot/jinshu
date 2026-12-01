@@ -107,8 +107,9 @@ export interface RenderResult {
 }
 
 /** Markdown → 公众号可直接粘贴的内联样式 HTML */
-export function renderArticle(markdown: string, opts: RenderOptions): RenderResult {
+export function renderArticle(markdown: string, opts: RenderOptions, references?: RenderEnv['references']): RenderResult {
   const env: RenderEnv = {
+    references,
     primary: opts.primary,
     fontSize: opts.fontSize,
     assetBase: withSlash(opts.assetBase || defaultAssetBase()),

@@ -205,27 +205,28 @@ export default function MaterialPanel({ onInserted }: { onInserted?: () => void 
   const showAssetWarning = rail === 'gif' && isLocalAsset(style.assetBase)
 
   return (
-    <div className="flex h-full min-h-0">
-      <nav className="no-scrollbar flex w-[64px] shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-slate-200/80 bg-white py-2 dark:border-white/10 dark:bg-slate-900">
+    <div className="flex h-full min-h-0 min-w-0 flex-col sm:flex-row">
+      <nav aria-label="素材分类" className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200/80 bg-white p-1.5 dark:border-white/10 dark:bg-slate-900 sm:w-[64px] sm:flex-col sm:gap-0.5 sm:overflow-x-hidden sm:overflow-y-auto sm:border-b-0 sm:border-r sm:px-0 sm:py-2">
         {RAIL.map(({ id, name, icon: Icon }) => (
           <button
             key={id}
             onClick={() => selectRail(id)}
+            aria-pressed={rail === id}
             className={cx(
-              'relative mx-1.5 flex flex-col items-center gap-1 whitespace-nowrap rounded-lg border-0 px-0 py-2 text-[11px] leading-none transition-colors',
+              'relative flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border-0 px-2 py-2 text-xs leading-none transition-colors sm:mx-1.5 sm:flex-col sm:px-0 sm:text-[11px]',
               rail === id
                 ? 'bg-brand/10 font-semibold text-brand'
                 : 'bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white',
             )}
           >
-            {rail === id && <span className="absolute -left-1.5 top-2 h-[calc(100%-16px)] w-[3px] rounded-r bg-brand" />}
+            {rail === id && <span className="absolute -left-1.5 top-2 hidden h-[calc(100%-16px)] w-[3px] rounded-r bg-brand sm:block" />}
             <Icon size={18} strokeWidth={rail === id ? 2.4 : 2} />
             {name}
           </button>
         ))}
       </nav>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="space-y-2.5 border-b border-slate-200/80 px-3 pb-2.5 pt-3 dark:border-white/10">
           <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15 dark:border-white/10 dark:bg-white/5">
             <Search size={15} className="shrink-0 text-slate-400" />

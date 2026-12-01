@@ -15,6 +15,18 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const outFile = path.join(root, 'docs/MATERIALS.md')
 const check = process.argv.includes('--check')
 
+const categoryTips = {
+  title: ['同一层级的章节标题选同一款，读者能更快看清文章结构。', '短标题适合胶囊或色块，较长的标题可选左竖条，给换行留出空间。'],
+  body: ['概括一节的结论时，用浅色卡片包住一两段重点。', '摘录原话可选大引号引用，有明确出处时再填写署名。'],
+  qa: ['把问题写在第一行，后面写答案，预览时检查问答顺序。', '常见问题可直接展开答案；希望读者先猜一猜时，可到 SVG 分类选点击揭晓。'],
+  imagetext: ['人物介绍或产品说明适合短文配单图，让图片紧挨它解释的段落。', '双栏图文先用手机预览检查裁切与换行，必要时缩短图注。'],
+  divider: ['在话题或叙述视角转换时加分割线，连续段落之间通常只需留白。', '一篇文章重复使用同一款分割线，让读者认出相同层级的转场。'],
+  guide: ['只希望读者完成一个动作时，选一款关注、收藏或留言引导即可。', '引导紧跟相关内容放置，例如教程步骤结束后再提示收藏。'],
+  ending: ['署名、来源和致谢可集中放在文末，用一个结尾素材收束。', '系列文章可固定结尾样式，每期只更新作者、期号或下期提示。'],
+  gif: ['需要吸引注意的公告或节日祝福可选动图，避免多个动画集中在同一屏。', '发送前检查动图地址可公开访问，并用手机预览循环速度和文字可读性。'],
+  svg: ['揭晓答案、拆礼物或前后对比适合点击互动，在素材附近写清楚点哪里。', '在公众号草稿预览里分别检查点击前后的画面，确保关键文字都能读到。'],
+}
+
 const server = await createServer({
   root,
   logLevel: 'error',
@@ -134,6 +146,8 @@ function build({ blocks, categories, parseAttrs, themes }) {
 
   for (const g of groups) {
     line(`## ${g.name}（${g.id}）`)
+    line()
+    for (const tip of categoryTips[g.id]) line(`- ${tip}`)
     line()
     line('| id | 名称 | 标签 | 参数 |')
     line('| --- | --- | --- | --- |')

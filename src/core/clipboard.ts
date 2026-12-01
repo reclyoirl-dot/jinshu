@@ -29,6 +29,8 @@ export async function copyRichText(html: string, text: string): Promise<void> {
   if (!ok) throw new Error('复制失败，请检查浏览器剪贴板权限')
 }
 
+export const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, '_').slice(0, 40) || 'article'
+
 export function downloadFile(filename: string, content: string, type = 'text/plain') {
   downloadBlob(filename, new Blob([content], { type: `${type};charset=utf-8` }))
 }
