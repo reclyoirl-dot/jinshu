@@ -1,6 +1,8 @@
 import { createHmac } from 'node:crypto'
+import { EditorView } from '@codemirror/view'
 import { describe, expect, it, vi } from 'vitest'
 import { getBlock } from '../src/blocks'
+import { prefixLines } from '../src/editorBridge'
 import { blockAtLine, buildOpenLine, findBlocks, paramFields, stringifyAttrs } from '../src/core/blockSyntax'
 import { parseAttrs } from '../src/core/render'
 import {
@@ -13,6 +15,20 @@ import {
   uploadImage,
   type ImageHostConfig,
 } from '../src/core/imageHost'
+
+it('行前缀只应用到选中的行，支持反向选择和单独的光标', () => {
+  const view = new EditorView({ doc: '第一行\n第二行' })
+  try {
+    view.dispatch({ selection: { anchor: 4, head: 0 } })
+    prefixLines('- ', view)
+    expect(view.state.doc.toString()).toBe('- 第一行\n第二行')
+    view.dispatch({ selection: { anchor: view.state.doc.line(2).from } })
+    prefixLines('> ', view)
+    expect(view.state.doc.toString()).toBe('- 第一行\n> 第二行')
+  } finally {
+    view.destroy()
+  }
+})
 
 describe('素材语法解析', () => {
   const src = [

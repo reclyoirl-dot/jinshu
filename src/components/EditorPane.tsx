@@ -19,15 +19,17 @@ import {
   Quote,
   Strikethrough,
   Table,
+  TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
-import { Fragment, useEffect, useRef } from 'react'
+import { Fragment, useCallback, useEffect, useRef } from 'react'
 import { activeBlockTracker, publishActiveBlock, useActiveBlock } from '../activeBlock'
 import { getEditorView, insertBlock, prefixLines, setEditorView, wrapSelection } from '../editorBridge'
 import { exportMarkdown } from '../exportMarkdown'
 import { ensureImageHost, imageDropPaste, uploadImagesToEditor, uploadTracker } from '../imageUpload'
 import { registerScroll } from '../scrollSync'
 import { useCurrentDoc, useStudio } from '../store'
+import { useDraftSaveStatus } from '../store/draftStorage'
 import BlockParamsPanel from './BlockParamsPanel'
 import ParagraphStylePicker from './ParagraphStylePicker'
 import { cx, iconBtn } from './ui'
@@ -105,9 +107,21 @@ function countWords(src: string) {
 export default function EditorPane() {
   const doc = useCurrentDoc()
   const setContent = useStudio((s) => s.setContent)
+  const saveContent = useCallback((value: string) => setContent(value, doc.id), [doc.id, setContent])
+  const saveStatus = useDraftSaveStatus()
   const dark = useStudio((s) => s.dark)
   const words = countWords(doc.content)
   const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (saveStatus !== 'unsaved') return
+    const warnOnExit = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener('beforeunload', warnOnExit)
+    return () => window.removeEventListener('beforeunload', warnOnExit)
+  }, [saveStatus])
 
   useEffect(
     () => () => {
@@ -168,7 +182,7 @@ export default function EditorPane() {
           theme={dark ? 'dark' : 'light'}
           extensions={extensions}
           basicSetup={{ foldGutter: false, lineNumbers: false, highlightActiveLineGutter: false }}
-          onChange={setContent}
+          onChange={saveContent}
           onCreateEditor={(view) => {
             setEditorView(view)
             registerScroll('editor', view.scrollDOM)
@@ -182,8 +196,14 @@ export default function EditorPane() {
         <span>{words} 字</span>
         <span>约 {Math.max(1, Math.round(words / 400))} 分钟读完</span>
         <span className="hidden sm:inline">支持 Markdown 与 :::素材 语法</span>
-        <span className="ml-auto inline-flex items-center gap-1 text-emerald-500">
-          <CheckCircle2 size={12} /> 已自动保存
+        <span role="status" className={cx('ml-auto inline-flex shrink-0 items-center gap-1', saveStatus === 'saved' ? 'text-emerald-500' : 'text-amber-700 dark:text-amber-300')}>
+          {saveStatus === 'saved' ? <><CheckCircle2 size={12} /> 已自动保存</> : (
+            <>
+              <TriangleAlert size={12} />
+              {saveStatus === 'unsaved' ? '本机保存失败' : '本机草稿读取失败'}
+              <button className="border-0 bg-transparent px-1 text-inherit underline" onClick={() => exportMarkdown(doc.content, doc.title)}>导出原稿</button>
+            </>
+          )}
         </span>
       </div>
     </div>

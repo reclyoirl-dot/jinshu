@@ -1,10 +1,11 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist } from 'zustand/middleware'
 import welcome from '../content/welcome.md?raw'
 import { DEFAULT_IMAGE_HOST, mergeImageHost, type ImageHostConfig, type ImageHostProvider } from '../core/imageHost'
 import { stripFrontmatter } from '../core/render'
 import type { TemplateDef } from '../core/types'
 import { DEFAULT_THEME_ID } from '../themes'
+import { draftStorage, useDraftSaveStatus } from './draftStorage'
 
 export interface Doc {
   id: string
@@ -35,7 +36,7 @@ interface StudioState {
   /** 图床配置（含密钥），只保存在本机浏览器的 localStorage */
   imageHost: ImageHostConfig
 
-  setContent: (content: string) => void
+  setContent: (content: string, docId?: string) => void
   newDoc: (content?: string) => void
   selectDoc: (id: string) => void
   deleteDoc: (id: string) => void
@@ -85,10 +86,10 @@ export const useStudio = create<StudioState>()(
       previewMode: 'phone',
       imageHost: DEFAULT_IMAGE_HOST,
 
-      setContent: (content) =>
+      setContent: (content, id = get().currentId) =>
         set((s) => ({
           docs: s.docs.map((d) =>
-            d.id === s.currentId ? { ...d, content, title: titleOf(content), updatedAt: Date.now() } : d,
+            d.id === id ? { ...d, content, title: titleOf(content), updatedAt: Date.now() } : d,
           ),
         })),
       newDoc: (content = '# 新文章\n\n从这里开始写作…\n') => {
@@ -122,6 +123,10 @@ export const useStudio = create<StudioState>()(
     }),
     {
       name: 'jinshu',
+      storage: createJSONStorage(() => draftStorage),
+      onRehydrateStorage: () => (_, error) => {
+        if (error) useDraftSaveStatus.setState('unavailable')
+      },
       version: 2,
       // v1 → v2 只新增字段，直接合并默认值即可
       migrate: (state) => state as StudioState,

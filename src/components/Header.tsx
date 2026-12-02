@@ -13,6 +13,7 @@ import {
   Plus,
   Sun,
   Trash2,
+  type LucideIcon,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { APP_NAME, APP_NAME_EN, APP_SLOGAN, REPO_URL } from '../config'
@@ -35,7 +36,35 @@ function timeAgo(ts: number) {
   return new Date(ts).toLocaleDateString('zh-CN')
 }
 
-function DocMenu() {
+interface FileAction {
+  icon: LucideIcon
+  label: string
+  hint: string
+  run: () => void
+}
+
+function FileActions({ items, close }: { items: FileAction[]; close: () => void }) {
+  return (
+    <div className="p-1.5">
+      {items.map(({ icon: Icon, label, hint, run }) => (
+        <button
+          key={label}
+          onClick={() => {
+            run()
+            close()
+          }}
+          className="flex w-full items-center gap-3 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left hover:bg-slate-50 dark:hover:bg-white/5"
+        >
+          <Icon size={17} className="shrink-0 text-slate-500" />
+          <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">{label}</span>
+          <span className="text-[11px] text-slate-400">{hint}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function DocMenu({ fileActions }: { fileActions: FileAction[] }) {
   const docs = useStudio((s) => s.docs)
   const currentId = useStudio((s) => s.currentId)
   const { selectDoc, newDoc, deleteDoc } = useStudio.getState()
@@ -47,6 +76,8 @@ function DocMenu() {
       trigger={(open, toggle) => (
         <button
           onClick={toggle}
+          title="文稿与文件"
+          aria-expanded={open}
           className={cx(
             'flex h-9 max-w-full items-center gap-2 rounded-lg border px-3 text-sm transition-colors',
             open
@@ -74,33 +105,38 @@ function DocMenu() {
               <Plus size={13} /> 新建
             </button>
           </div>
-          <div className="thin-scroll max-h-80 overflow-y-auto p-1.5">
+          <div className="thin-scroll max-h-[min(35dvh,20rem)] overflow-y-auto p-1.5 md:max-h-80">
             {docs.map((d) => (
               <div
                 key={d.id}
-                onClick={() => {
-                  selectDoc(d.id)
-                  close()
-                }}
                 className={cx(
-                  'group flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2',
+                  'group flex items-center rounded-lg px-1',
                   d.id === currentId ? 'bg-brand/10' : 'hover:bg-slate-50 dark:hover:bg-white/5',
                 )}
               >
-                <div className="min-w-0 flex-1">
-                  <div className={cx('truncate text-sm', d.id === currentId ? 'font-medium text-brand' : 'text-slate-700 dark:text-slate-200')}>
-                    {d.title}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {timeAgo(d.updatedAt)} · {d.content.length} 字符
-                  </div>
-                </div>
-                {d.id === currentId && <Check size={15} className="text-brand" />}
+                <button
+                  aria-current={d.id === currentId ? 'true' : undefined}
+                  onClick={() => {
+                    selectDoc(d.id)
+                    close()
+                  }}
+                  className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border-0 bg-transparent px-1.5 py-2 text-left"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className={cx('block truncate text-sm', d.id === currentId ? 'font-medium text-brand' : 'text-slate-700 dark:text-slate-200')}>
+                      {d.title}
+                    </span>
+                    <span className="block text-[11px] text-slate-400">
+                      {timeAgo(d.updatedAt)} · {d.content.length} 字符
+                    </span>
+                  </span>
+                  {d.id === currentId && <Check size={15} className="shrink-0 text-brand" />}
+                </button>
                 <button
                   title="删除"
-                  className="hidden h-7 w-7 items-center justify-center rounded-md border-0 bg-transparent text-slate-400 hover:bg-red-50 hover:text-red-500 group-hover:inline-flex"
-                  onClick={(e) => {
-                    e.stopPropagation()
+                  aria-label={`删除「${d.title}」`}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-slate-400 hover:bg-red-50 hover:text-red-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                  onClick={() => {
                     if (confirm(`确定删除「${d.title}」吗？此操作无法撤销。`)) deleteDoc(d.id)
                   }}
                 >
@@ -108,6 +144,9 @@ function DocMenu() {
                 </button>
               </div>
             ))}
+          </div>
+          <div className="border-t border-slate-100 dark:border-white/10 md:hidden">
+            <FileActions items={fileActions} close={close} />
           </div>
         </div>
       )}
@@ -141,14 +180,24 @@ export default function Header({ rendered, issues }: { rendered: RenderResult; i
 
   const importFile = async (file: File | undefined) => {
     if (!file) return
-    newDoc(await file.text())
-    toast(`已导入 ${file.name}`)
+    try {
+      newDoc(await file.text())
+      toast(`已导入 ${file.name}`)
+    } catch {
+      toast('无法读取文件，请重新选择', 'error')
+    }
   }
 
   const exportHtml = () => {
     const page = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(doc.title)}</title></head><body style="margin:0;background:#fff;"><div style="max-width:677px;margin:0 auto;padding:20px 16px;">${rendered.html}</div></body></html>`
     downloadFile(`${safeName(doc.title)}.html`, page, 'text/html')
   }
+
+  const fileActions: FileAction[] = [
+    { icon: FileUp, label: '导入 Markdown', hint: '新建文稿', run: () => fileRef.current?.click() },
+    { icon: FileText, label: '导出 Markdown', hint: 'Ctrl+S / ⌘S', run: () => exportMarkdown(doc.content, doc.title) },
+    { icon: FileCode2, label: '导出 HTML', hint: '.html', run: exportHtml },
+  ]
 
   return (
     <header className="relative z-30 flex h-14 shrink-0 items-center gap-2 border-b border-slate-200/80 bg-white/90 px-3 backdrop-blur dark:border-white/10 dark:bg-slate-900/90 sm:px-4">
@@ -163,7 +212,7 @@ export default function Header({ rendered, issues }: { rendered: RenderResult; i
       </a>
 
       <div className="mx-1 hidden h-6 w-px bg-slate-200 dark:bg-white/10 sm:block" />
-      <div className="min-w-0 max-w-[13rem] sm:max-w-[20rem]"><DocMenu /></div>
+      <div className="min-w-0 max-w-[13rem] sm:max-w-[20rem]"><DocMenu fileActions={fileActions} /></div>
 
       <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
         <button className={cx(iconBtn, 'hidden md:inline-flex')} onClick={() => fileRef.current?.click()} title="导入 Markdown 文件">
@@ -188,34 +237,7 @@ export default function Header({ rendered, issues }: { rendered: RenderResult; i
             </button>
           )}
         >
-          {(close) => (
-            <div className="p-1.5">
-              {[
-                {
-                  icon: FileText,
-                  label: '导出 Markdown',
-                  hint: 'Ctrl+S / ⌘S',
-                  run: () => exportMarkdown(doc.content, doc.title),
-                },
-                { icon: FileCode2, label: '导出 HTML', hint: '内联样式网页', run: exportHtml },
-              ].map(({ icon: Icon, label, hint, run }) => (
-                <button
-                  key={label}
-                  onClick={() => {
-                    run()
-                    close()
-                  }}
-                  className="flex w-full items-center gap-3 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left hover:bg-slate-50 dark:hover:bg-white/5"
-                >
-                  <Icon size={17} className="text-slate-500" />
-                  <span>
-                    <span className="block text-sm text-slate-700 dark:text-slate-200">{label}</span>
-                    <span className="block text-[11px] text-slate-400">{hint}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
+          {(close) => <FileActions items={fileActions.slice(1)} close={close} />}
         </Popover>
         <button className={cx(iconBtn, 'hidden sm:inline-flex')} onClick={openCoverMaker} title="公众号封面">
           <ImageIcon size={18} />

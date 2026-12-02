@@ -30,7 +30,7 @@ export function prefixLines(prefix: string | ((i: number) => string), v = view) 
   if (!v) return false
   const { from, to } = v.state.selection.main
   const startLine = v.state.doc.lineAt(from).number
-  const endLine = v.state.doc.lineAt(to).number
+  const endLine = v.state.doc.lineAt(to > from ? to - 1 : to).number
   const changes = []
   for (let n = startLine; n <= endLine; n++) {
     const line = v.state.doc.line(n)

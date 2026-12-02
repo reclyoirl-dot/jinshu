@@ -176,17 +176,12 @@ export default function MaterialPanel({ onInserted }: { onInserted?: () => void 
   const list = base.filter(
     (b) =>
       (!tag || b.tags.includes(tag)) &&
-      (!q || b.name.toLowerCase().includes(q) || b.id.includes(q) || b.tags.some((t) => t.includes(q))),
+      (!q || b.name.toLowerCase().includes(q) || b.id.includes(q) || b.tags.some((t) => t.toLowerCase().includes(q))),
   )
 
-  const counts = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const b of blocks) m.set(b.category, (m.get(b.category) ?? 0) + 1)
-    m.set('all', blocks.length)
-    m.set('fav', favorites.length)
-    m.set('festival', blocks.filter((b) => b.tags.includes('节日')).length)
-    return m
-  }, [favorites.length])
+  let emptyMessage = '没有找到匹配的素材'
+  if (!base.length && rail === 'fav') emptyMessage = '还没有收藏，点击素材右下角的 ☆ 收藏'
+  if (!base.length && rail === 'recent') emptyMessage = '插入过的素材会出现在这里'
 
   const selectRail = (id: RailId) => {
     setRail(id)
@@ -233,11 +228,12 @@ export default function MaterialPanel({ onInserted }: { onInserted?: () => void 
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={`搜索 ${blocks.length} 个素材，如 标题、春节、卡片`}
+              aria-label="搜索素材"
+              placeholder={rail === 'all' ? `搜索 ${blocks.length} 个素材，如 标题、春节、卡片` : `在${RAIL.find((item) => item.id === rail)?.name}中搜索`}
               className="h-full min-w-0 flex-1 border-0 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400 dark:text-slate-100"
             />
             {query && (
-              <button className="inline-flex border-0 bg-transparent p-0 text-slate-400 hover:text-slate-600" onClick={() => setQuery('')}>
+              <button aria-label="清除搜索" className="inline-flex border-0 bg-transparent p-0 text-slate-400 hover:text-slate-600" onClick={() => setQuery('')}>
                 <X size={15} />
               </button>
             )}
@@ -245,7 +241,7 @@ export default function MaterialPanel({ onInserted }: { onInserted?: () => void 
           {tags.length > 0 && (
             <div className="thin-scroll -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5">
               <button className={chip(tag === null)} onClick={() => setTag(null)}>
-                全部 {counts.get(rail) ?? base.length}
+                全部 {base.length}
               </button>
               {tags.map((t) => (
                 <button key={t} className={chip(tag === t)} onClick={() => setTag(tag === t ? null : t)}>
@@ -268,7 +264,13 @@ export default function MaterialPanel({ onInserted }: { onInserted?: () => void 
           {list.length === 0 && (
             <div className="flex flex-col items-center gap-2 py-16 text-center text-sm text-slate-400">
               {rail === 'fav' ? <Star size={28} /> : rail === 'recent' ? <History size={28} /> : <Search size={28} />}
-              {rail === 'fav' ? '还没有收藏，点击素材右下角的 ☆ 收藏' : rail === 'recent' ? '插入过的素材会出现在这里' : '没有找到匹配的素材'}
+              <span>{emptyMessage}</span>
+              {(q || tag) && base.length > 0 && (
+                <button className={chip(false)} onClick={() => {
+                  setQuery('')
+                  setTag(null)
+                }}>清除筛选</button>
+              )}
             </div>
           )}
           {list.map((b) => (

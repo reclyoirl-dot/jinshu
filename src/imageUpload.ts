@@ -1,5 +1,7 @@
-import { EditorView } from '@codemirror/view'
+import { ChangeSet } from '@codemirror/state'
+import { EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
 import { imageHostProblem, uploadImage } from './core/imageHost'
+import { getEditorView } from './editorBridge'
 import { useStudio } from './store'
 import { openImageHostSettings } from './store/ui'
 import { toast } from './toast'
@@ -8,39 +10,50 @@ export const UPLOAD_PLACEHOLDER = '![上传中…]()'
 
 /** 正在上传的占位符在文档中的位置，随编辑实时映射 */
 interface Pending {
+  docId: string
   from: number
   to: number
+  removeBefore: boolean
+  removeAfter: boolean
+  replacedText: string
 }
 const pending = new Set<Pending>()
 
-export const uploadTracker = EditorView.updateListener.of((u) => {
-  if (!u.docChanged) return
+function mapUploads(docId: string, changes: ChangeSet) {
   for (const p of pending) {
-    p.from = u.changes.mapPos(p.from, 1)
-    p.to = u.changes.mapPos(p.to, -1)
+    if (p.docId !== docId) continue
+    p.from = changes.mapPos(p.from, 1)
+    p.to = changes.mapPos(p.to, -1)
+    if (p.to - p.from !== UPLOAD_PLACEHOLDER.length) pending.delete(p)
+  }
+}
+
+export const uploadTracker = ViewPlugin.fromClass(class {
+  readonly docId = useStudio.getState().currentId
+  update(update: ViewUpdate) {
+    if (update.docChanged) mapUploads(this.docId, update.changes)
   }
 })
 
-/** 找到占位符当前的位置；被挪动过（如切换文档）则退回全文搜索 */
-function locate(view: EditorView, p: Pending): { from: number; to: number } | null {
-  const { doc } = view.state
-  if (p.to - p.from === UPLOAD_PLACEHOLDER.length && doc.sliceString(p.from, p.to) === UPLOAD_PLACEHOLDER) return p
-  const i = doc.toString().indexOf(UPLOAD_PLACEHOLDER)
-  return i < 0 ? null : { from: i, to: i + UPLOAD_PLACEHOLDER.length }
-}
-
-function settle(view: EditorView, p: Pending, insert: string) {
-  pending.delete(p)
-  const at = locate(view, p)
-  if (!at) return false
-  let { from, to } = at
-  // 上传失败要删掉占位符时，把插入时补的空行一起删掉
-  if (!insert) {
-    const { doc } = view.state
-    if (from >= 2 && doc.sliceString(from - 2, from) === '\n\n') from -= 2
-    else if (to + 2 <= doc.length && doc.sliceString(to, to + 2) === '\n\n') to += 2
+function settle(p: Pending, url: string | null) {
+  if (!pending.delete(p)) return false
+  const { currentId, docs, setContent } = useStudio.getState()
+  const editor = getEditorView()
+  const view = currentId === p.docId && editor?.plugin(uploadTracker)?.docId === p.docId ? editor : null
+  const source = view ? view.state.doc.toString() : docs.find((d) => d.id === p.docId)?.content
+  let { from, to } = p
+  if (source === undefined || source.slice(from, to) !== UPLOAD_PLACEHOLDER) return false
+  if (url === null) {
+    if (p.removeBefore && source.slice(Math.max(0, from - 2), from) === '\n\n') from -= 2
+    if (p.removeAfter && source.slice(to, to + 2) === '\n\n') to += 2
   }
-  view.dispatch({ changes: { from, to, insert } })
+  const insert = url === null ? p.replacedText : `![](${url})`
+  const change = { from, to, insert }
+  if (view) view.dispatch({ changes: change })
+  else {
+    mapUploads(p.docId, ChangeSet.of(change, source.length))
+    setContent(source.slice(0, from) + insert + source.slice(to), p.docId)
+  }
   return true
 }
 
@@ -67,6 +80,7 @@ export function uploadImagesToEditor(files: File[], view: EditorView, at?: numbe
   if (!images.length) return false
   if (!ensureImageHost()) return true
   const cfg = useStudio.getState().imageHost
+  const docId = view.plugin(uploadTracker)!.docId
 
   const { doc } = view.state
   const sel = view.state.selection.main
@@ -89,22 +103,29 @@ export function uploadImagesToEditor(files: File[], view: EditorView, at?: numbe
 
   let done = 0
   let failed = 0
+  let completed = 0
   images.forEach((file, i) => {
     const start = from + before.length + i * (UPLOAD_PLACEHOLDER.length + sep.length)
-    const p: Pending = { from: start, to: start + UPLOAD_PLACEHOLDER.length }
+    const p: Pending = {
+      docId, from: start, to: start + UPLOAD_PLACEHOLDER.length,
+      removeBefore: !!before || i > 0,
+      removeAfter: images.length === 1 ? !!after : i === 0 && !before,
+      replacedText: i === 0 ? doc.sliceString(from, to) : '',
+    }
     pending.add(p)
     uploadImage(file, cfg)
       .then((url) => {
-        settle(view, p, `![](${url})`)
-        done++
+        if (settle(p, url)) done++
       })
       .catch((e: unknown) => {
-        settle(view, p, '')
-        failed++
-        toast(`图片上传失败：${e instanceof Error ? e.message : String(e)}`, 'error')
+        if (settle(p, null)) {
+          failed++
+          toast(`图片上传失败：${e instanceof Error ? e.message : String(e)}`, 'error')
+        }
       })
       .finally(() => {
-        if (done + failed === images.length && !failed) toast(images.length > 1 ? `${done} 张图片已上传` : '图片已上传')
+        completed++
+        if (completed === images.length && done && !failed) toast(done > 1 ? `${done} 张图片已上传` : '图片已上传')
       })
   })
   return true
