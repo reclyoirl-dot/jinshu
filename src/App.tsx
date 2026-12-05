@@ -1,5 +1,6 @@
 import { CircleAlert, CircleCheck, Eye, Palette, PenLine, TriangleAlert } from 'lucide-react'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import LayoutPreview from './components/LayoutPreview'
 import EditorPane from './components/EditorPane'
 import Header from './components/Header'
 import PreviewPane from './components/PreviewPane'
@@ -44,6 +45,10 @@ function Toast() {
 
 export default function App() {
   const dark = useStudio((s) => s.dark)
+  const docId = useStudio(s => s.currentId)
+  const [layoutId, setLayoutId] = useState<string | null>(null)
+  const layoutOpen = layoutId === docId
+  useEffect(() => { setLayoutId(null) }, [docId])
   const rendered = useRendered()
   const issues = useMemo(() => lintHtml(rendered.html), [rendered.html])
   const mobileTab = useUi((s) => s.mobileTab)
@@ -57,19 +62,21 @@ export default function App() {
 
   return (
     <div className="app-shell flex h-full flex-col">
-      <Header rendered={rendered} issues={issues} />
+      <Header layoutOpen={layoutOpen} />
       <main className="min-h-0 flex-1 lg:grid lg:grid-cols-[330px_minmax(0,1fr)_400px] xl:grid-cols-[380px_minmax(0,1fr)_450px] 2xl:grid-cols-[420px_minmax(0,1fr)_520px]">
         <aside className={cx(panel('style'), 'border-r border-slate-200/80 dark:border-white/10')}>
           <StyleCenter onInserted={() => setMobileTab('edit')} />
         </aside>
         <section className={cx(panel('edit'), 'flex-col')}>
           <div className="h-full w-full">
-            <EditorPane />
+            <EditorPane onLayout={() => { setLayoutId(docId); setMobileTab('preview') }} />
           </div>
         </section>
         <section className={cx(panel('preview'), 'border-l border-slate-200/80 dark:border-white/10')}>
           <div className="h-full w-full">
-            <PreviewPane html={rendered.previewHtml ?? rendered.html} issues={issues} />
+            {layoutOpen
+              ? <LayoutPreview key={docId} close={() => setLayoutId(null)} />
+              : <PreviewPane html={rendered.previewHtml ?? rendered.html} issues={issues} />}
           </div>
         </section>
       </main>

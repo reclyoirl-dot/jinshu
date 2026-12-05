@@ -1,5 +1,5 @@
 import { ChevronLeft, Monitor, MoreHorizontal, Smartphone } from 'lucide-react'
-import { useCallback, type MouseEvent } from 'react'
+import { useCallback, type MouseEvent, type ReactNode } from 'react'
 import type { LintIssue } from '../core/lint'
 import { jumpToLine } from '../editorBridge'
 import { registerScroll } from '../scrollSync'
@@ -34,7 +34,7 @@ function StatusBar() {
   )
 }
 
-export default function PreviewPane({ html, issues }: { html: string; issues: LintIssue[] }) {
+export default function PreviewPane({ html, issues, controls }: { html: string; issues: LintIssue[]; controls?: ReactNode }) {
   const doc = useCurrentDoc()
   const accountName = useStudio((s) => s.accountName)
   const mode = useStudio((s) => s.previewMode)
@@ -44,6 +44,7 @@ export default function PreviewPane({ html, issues }: { html: string; issues: Li
 
   // 点击预览里的素材，编辑器跳到对应的 ::: 行（data-line 只存在于预览，复制时会被去掉）
   const onPreviewClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (controls) return
     const el = (e.target as Element).closest('[data-line]')
     if (!el || window.getSelection()?.toString()) return
     if (jumpToLine(Number(el.getAttribute('data-line'))) && !window.matchMedia('(min-width: 1024px)').matches) setMobileTab('edit')
@@ -71,9 +72,9 @@ export default function PreviewPane({ html, issues }: { html: string; issues: Li
   return (
     <div className="flex h-full min-w-0 flex-col bg-[#eef0f3] dark:bg-slate-950">
       <div className="flex h-12 shrink-0 items-center gap-3 border-b border-slate-200/80 bg-white px-3 dark:border-white/10 dark:bg-slate-900">
-        <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">实时预览</span>
+        <span className="shrink-0 text-sm font-semibold text-slate-700 dark:text-slate-200">实时预览</span>
         <LintBadge issues={issues} />
-        <div className="ml-auto w-44">
+        <div className="ml-auto w-36 sm:w-44">
           <Segmented
             size="sm"
             value={mode}
@@ -85,6 +86,7 @@ export default function PreviewPane({ html, issues }: { html: string; issues: Li
           />
         </div>
       </div>
+      {controls}
       <div ref={scrollRef} className="preview-bg thin-scroll min-h-0 flex-1 overflow-y-auto">
         {mode === 'phone' ? (
           <div className="mx-auto my-6 w-[390px] max-w-[calc(100%-24px)] rounded-[46px] bg-[#1c1c1e] p-[10px] shadow-2xl shadow-slate-900/25 ring-1 ring-black/5">

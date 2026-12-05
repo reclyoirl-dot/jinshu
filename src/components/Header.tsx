@@ -17,9 +17,10 @@ import {
 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { APP_NAME, APP_NAME_EN, APP_SLOGAN, REPO_URL } from '../config'
-import { copyRichText, downloadFile, safeName } from '../core/clipboard'
-import type { LintIssue } from '../core/lint'
-import type { RenderResult } from '../core/render'
+import { downloadFile, safeName } from '../core/clipboard'
+import { copyArticle } from '../copyArticle'
+import { renderArticle } from '../core/render'
+import { useResolvedStyle } from '../useRendered'
 import { escapeHtml } from '../core/render/attrs'
 import { exportMarkdown } from '../exportMarkdown'
 import { useCurrentDoc, useStudio } from '../store'
@@ -154,7 +155,8 @@ function DocMenu({ fileActions }: { fileActions: FileAction[] }) {
   )
 }
 
-export default function Header({ rendered, issues }: { rendered: RenderResult; issues: LintIssue[] }) {
+export default function Header({ layoutOpen }: { layoutOpen: boolean }) {
+  const style = useResolvedStyle()
   const dark = useStudio((s) => s.dark)
   const { setDark, newDoc } = useStudio.getState()
   const doc = useCurrentDoc()
@@ -163,16 +165,9 @@ export default function Header({ rendered, issues }: { rendered: RenderResult; i
 
   const copy = async () => {
     try {
-      await copyRichText(rendered.html, rendered.text)
+      await copyArticle(renderArticle(doc.content, style))
       setCopied(true)
       setTimeout(() => setCopied(false), 1800)
-      // 有错误级问题或广告法极限词时照常复制，只提醒用户去看兼容检测
-      const errors = issues.filter((i) => i.level === 'error').length
-      const adWords = issues.filter((i) => i.rule === 'ad-extreme-word').length
-      const adTip = adWords ? `${adWords} 处疑似广告法极限词` : ''
-      if (errors) toast(`已复制，但有 ${errors} 个问题会导致公众号显示异常${adTip && `，另有 ${adTip}`}，详见预览区「兼容检测」`, 'warning')
-      else if (adWords) toast(`已复制。文中有 ${adTip}，发布前建议替换，详见预览区「兼容检测」`, 'warning')
-      else toast('已复制！去公众号后台编辑器 Ctrl+V 粘贴吧')
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e), 'error')
     }
@@ -189,6 +184,7 @@ export default function Header({ rendered, issues }: { rendered: RenderResult; i
   }
 
   const exportHtml = () => {
+    const rendered = renderArticle(doc.content, style)
     const page = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(doc.title)}</title></head><body style="margin:0;background:#fff;"><div style="max-width:677px;margin:0 auto;padding:20px 16px;">${rendered.html}</div></body></html>`
     downloadFile(`${safeName(doc.title)}.html`, page, 'text/html')
   }
@@ -252,9 +248,11 @@ export default function Header({ rendered, issues }: { rendered: RenderResult; i
           <Github size={18} />
         </a>
         <button
+          hidden={layoutOpen}
           onClick={copy}
           className={cx(
-            'ml-1.5 inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border-0 px-3.5 text-sm font-semibold text-white shadow-md transition-all hover:-translate-y-px sm:px-4',
+            layoutOpen ? 'hidden' : 'inline-flex',
+            'ml-1.5 h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border-0 px-3.5 text-sm font-semibold text-white shadow-md transition-all hover:-translate-y-px sm:px-4',
             copied
               ? 'bg-emerald-600 shadow-emerald-600/30'
               : 'bg-gradient-to-r from-[#10c96b] to-[#07a352] shadow-brand/30 hover:shadow-lg hover:shadow-brand/40',

@@ -87,7 +87,7 @@ export default function BlockParamsPanel() {
   if (!block) return null
 
   const def = getBlock(block.id)
-  const fields = paramFields(def, block.params)
+  const fields = paramFields(def, block.params).filter(f => block.params.auto !== 'jinshu-v1' || (f.key !== 'auto' && f.key !== 'kind'))
 
   const setParam = (key: string, value: string) => {
     const entries = Object.entries(block.params)
@@ -118,7 +118,7 @@ export default function BlockParamsPanel() {
       <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 px-3 py-2 dark:border-white/10">
         <SlidersHorizontal size={14} className="shrink-0 text-brand" />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[13px] font-semibold text-slate-800 dark:text-slate-100">{def?.name ?? '未知素材'}</div>
+          <div className="truncate text-[13px] font-semibold text-slate-800 dark:text-slate-100">{def?.name ?? (block.id === 'layout-text' ? '正文排版' : '未知素材')}</div>
           <div className="truncate font-mono text-[10px] text-slate-400">
             :::{block.id} · 第 {block.openLine} 行
           </div>
@@ -128,7 +128,7 @@ export default function BlockParamsPanel() {
         </button>
       </div>
       <div className="thin-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-2.5">
-        {!def && (
+        {!def && block.id !== 'layout-text' && (
           <p className="m-0 flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-600">
             <TriangleAlert size={13} className="mt-px shrink-0" /> 没有名为 {block.id} 的素材，请检查拼写
           </p>

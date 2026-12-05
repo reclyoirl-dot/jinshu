@@ -1,6 +1,7 @@
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js/lib/common'
 import { getBlock } from '../../blocks'
+import { renderLayoutText } from '../layoutText'
 import { CLOSE_RE, OPEN_RE } from '../blockSyntax'
 import { colorKit, isValidHex } from '../color'
 import type { BlockContext } from '../types'
@@ -107,7 +108,7 @@ const blockRule: BlockRule = (state, startLine, endLine, silent) => {
 
   const token = state.push('wx_block', '', 0)
   token.info = m[1]
-  token.meta = { params: parseAttrs(m[2]), raw }
+  token.meta = { params: parseAttrs(m[2]), raw, closed }
   token.map = [startLine, closed ? next + 1 : next]
   token.block = true
   state.line = closed ? next + 1 : next
@@ -128,10 +129,10 @@ function markLine(html: string, map: [number, number] | null, env: RenderEnv): s
 md.renderer.rules.wx_block = (tokens, idx, _options, env: RenderEnv) => {
   const token = tokens[idx]
   const def = getBlock(token.info)
-  if (!def) {
+  if (!def && token.info !== 'layout-text') {
     return markLine(`<section class="wx-block-unknown">未知组件：${escapeHtml(token.info)}</section>`, token.map, env) + '\n'
   }
-  const params = token.meta.params as Record<string, string>
+  let params = token.meta.params as Record<string, string>
   const color = params.color && isValidHex(params.color) ? params.color : env.primary
   // 容器内部是重新解析的，行号对不上：嵌套素材不再标记，点击时跳到外层素材
   const inner: RenderEnv = { ...env, markLines: false }
@@ -143,7 +144,18 @@ md.renderer.rules.wx_block = (tokens, idx, _options, env: RenderEnv) => {
     asset: (p) => env.assetBase + p.replace(/^\/+/, ''),
   }
   try {
-    return markLine(def.render({ params, raw: token.meta.raw as string, ctx }), token.map, env) + '\n'
+    let raw: string = token.meta.raw
+    if (!def) return markLine(renderLayoutText(raw, params.kind, ctx), token.map, env) + '\n'
+    if (params.auto === 'jinshu-v1' && params.kind === 'heading') {
+      const parsed = md.parse(raw, inner)
+      const heading = parsed[0]
+      if (heading?.type === 'heading_open' && parsed.length === 3) raw = parsed[1].content
+      params = { ...params, level: heading?.tag === 'h3' ? '3' : '2' }
+    }
+    if (params.auto === 'jinshu-v1' && params.kind === 'quote') {
+      raw = raw.replace(/^ {0,3}> ?/gm, '')
+    }
+    return markLine(def.render({ params, raw, ctx }), token.map, env) + '\n'
   } catch (e) {
     const msg = `<section class="wx-block-unknown">组件 ${escapeHtml(token.info)} 渲染失败：${escapeHtml(String(e))}</section>`
     return markLine(msg, token.map, env) + '\n'

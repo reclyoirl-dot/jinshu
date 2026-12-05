@@ -1,7 +1,13 @@
 import type { BlockDef } from '../core/types'
+import { legible } from '../core/color'
 import { esc, html } from './_utils'
 
 const TITLE_COLOR = '#222'
+
+function titleTag(params: Record<string, string>, fallback: string) {
+  if (params.auto !== 'jinshu-v1' || params.kind !== 'heading') return fallback
+  return params.level === '3' ? 'h3' : 'h2'
+}
 
 const blocks: BlockDef[] = [
   {
@@ -28,12 +34,15 @@ const blocks: BlockDef[] = [
     tags: ['简约', '商务', '通用'],
     example: ':::title-leftbar{sub="SUBTITLE"}\n左侧竖条标题\n:::',
     params: [{ key: 'sub', label: '副标题', type: 'text' }, { key: 'color', label: '主色', type: 'color' }],
-    render: ({ params, raw, ctx }) => html`
+    render: ({ params, raw, ctx }) => {
+      const tag = titleTag(params, 'section')
+      return html`
       <section style="margin: 1.8em 0 1em; padding-left: 12px; border-left: 5px solid ${ctx.color.main};">
-        <section style="font-size: ${ctx.fontSize * 1.2}px; font-weight: bold; color: ${TITLE_COLOR}; line-height: 1.5;">
-          ${ctx.renderInline(raw.trim())}</section>
+        <${tag} style="margin: 0; font-size: ${ctx.fontSize * 1.2}px; font-weight: bold; color: ${TITLE_COLOR}; line-height: 1.5;">
+          ${ctx.renderInline(raw.trim())}</${tag}>
         ${params.sub && html`<section style="font-size: 12px; color: #999; letter-spacing: 1px; margin-top: 2px;">${esc(params.sub)}</section>`}
-      </section>`,
+      </section>`
+    },
   },
   {
     id: 'title-pill',
@@ -41,12 +50,15 @@ const blocks: BlockDef[] = [
     category: 'title',
     tags: ['可爱', '清新', '通用'],
     example: ':::title-pill\n胶囊底色标题\n:::',
-    render: ({ raw, ctx }) => html`
+    render: ({ params, raw, ctx }) => {
+      const tag = titleTag(params, 'span')
+      return html`
       <section style="margin: 1.8em 0 1em; text-align: center;">
-        <span style="display: inline-block; padding: 6px 22px; border-radius: 999px; background: ${ctx.color.main}; color: #fff;
+        <${tag} style="margin: 0; display: inline-block; padding: 6px 22px; border-radius: 999px; background: ${ctx.color.main}; color: ${params.auto === 'jinshu-v1' ? legible('#ffffff', ctx.color.main, 4.5) : '#fff'};
           font-size: ${ctx.fontSize * 1.1}px; font-weight: bold; letter-spacing: 1px; box-shadow: 0 4px 10px ${ctx.color.alpha(0.3)};">
-          ${ctx.renderInline(raw.trim())}</span>
-      </section>`,
+          ${ctx.renderInline(raw.trim())}</${tag}>
+      </section>`
+    },
   },
   {
     id: 'title-highlight',
@@ -54,11 +66,14 @@ const blocks: BlockDef[] = [
     category: 'title',
     tags: ['简约', '文艺', '通用'],
     example: ':::title-highlight\n马克笔高亮标题\n:::',
-    render: ({ raw, ctx }) => html`
+    render: ({ params, raw, ctx }) => {
+      const tag = titleTag(params, 'span')
+      return html`
       <section style="margin: 1.8em 0 1em;">
-        <span style="font-size: ${ctx.fontSize * 1.25}px; font-weight: bold; color: ${TITLE_COLOR}; padding: 0 4px;
-          box-shadow: inset 0 -0.5em 0 ${ctx.color.alpha(0.35)};">${ctx.renderInline(raw.trim())}</span>
-      </section>`,
+        <${tag} style="margin: 0; display: inline; font-size: ${ctx.fontSize * 1.25}px; font-weight: bold; color: ${TITLE_COLOR}; padding: 0 4px;
+          box-shadow: inset 0 -0.5em 0 ${ctx.color.alpha(0.35)};">${ctx.renderInline(raw.trim())}</${tag}>
+      </section>`
+    },
   },
   {
     id: 'title-part',

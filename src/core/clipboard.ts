@@ -23,10 +23,12 @@ export async function copyRichText(html: string, text: string): Promise<void> {
   const sel = window.getSelection()
   sel?.removeAllRanges()
   sel?.addRange(range)
-  const ok = document.execCommand('copy')
-  sel?.removeAllRanges()
-  box.remove()
-  if (!ok) throw new Error('复制失败，请检查浏览器剪贴板权限')
+  try {
+    if (!document.execCommand('copy')) throw new Error('复制失败，请检查浏览器剪贴板权限')
+  } finally {
+    sel?.removeAllRanges()
+    box.remove()
+  }
 }
 
 export const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, '_').slice(0, 40) || 'article'
