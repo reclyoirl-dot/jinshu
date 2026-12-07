@@ -6,6 +6,9 @@ export const BASE_CSS = /* css */ `
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", Arial, sans-serif;
 }
 .wx-p { margin: 1em 0; font-size: {{fs}}; line-height: 1.75; }
+.wx-layout-personal-rich > .wx-p { margin: 1.15em 0; line-height: 1.9; }
+.wx-layout-tutorial-rich > .wx-p { margin: 0.85em 0; line-height: 1.8; }
+.wx-layout-event-rich > .wx-p { margin: 0.7em 0; line-height: 1.75; }
 .wx-h1, .wx-h2, .wx-h3, .wx-h4, .wx-h5, .wx-h6 { font-weight: bold; color: #222; line-height: 1.5; }
 .wx-h1 { font-size: {{fs*1.6}}; margin: 1.2em 0 0.8em; text-align: center; }
 .wx-h2 { font-size: {{fs*1.3}}; margin: 1.6em 0 1em; }

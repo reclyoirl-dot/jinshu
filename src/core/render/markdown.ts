@@ -146,11 +146,11 @@ md.renderer.rules.wx_block = (tokens, idx, _options, env: RenderEnv) => {
   try {
     let raw: string = token.meta.raw
     if (!def) return markLine(renderLayoutText(raw, params.kind, ctx), token.map, env) + '\n'
-    if (params.auto === 'jinshu-v1' && params.kind === 'heading') {
+    if (params.auto === 'jinshu-v1' && (params.kind === 'heading' || params.kind === 'main')) {
       const parsed = md.parse(raw, inner)
       const heading = parsed[0]
       if (heading?.type === 'heading_open' && parsed.length === 3) raw = parsed[1].content
-      params = { ...params, level: heading?.tag === 'h3' ? '3' : '2' }
+      params = { ...params, level: params.kind === 'main' ? '1' : heading?.tag === 'h3' ? '3' : '2' }
     }
     if (params.auto === 'jinshu-v1' && params.kind === 'quote') {
       raw = raw.replace(/^ {0,3}> ?/gm, '')

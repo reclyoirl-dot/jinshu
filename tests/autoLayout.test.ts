@@ -71,6 +71,41 @@ describe('整篇自动排版', () => {
     el.innerHTML = renderArticle(layout(source).markdown, options).html
     expect([...el.querySelectorAll('p')].map(p => p.textContent)).toEqual(source.split('\n'))
   })
+  it('整行加粗的小标题参与排版，正文中的加粗、引用式链接和硬换行完整保留', () => {
+    const source = '**写在前面**\n\n这是**重点**。  \n再看[原文][ref]。\n\n**换个角度**\n\n这段也有**重点**。\n\n[ref]: https://example.org'
+    const result = layout(source)
+    const el = document.createElement('div')
+    el.innerHTML = renderArticle(result.markdown, options).html
+    expect(result.summary).toMatchObject({ headings: 2, paragraphs: 2 })
+    expect([...el.querySelectorAll('h2')].map(h => h.textContent?.trim())).toEqual(['写在前面', '换个角度'])
+    expect(el.querySelector('p')?.style.lineHeight).toBe('1.9')
+    expect(el.querySelector('p strong')?.textContent).toBe('重点')
+    expect(el.querySelector('p a')?.getAttribute('href')).toBe('https://example.org')
+    expect(el.querySelectorAll('p br')).toHaveLength(1)
+    expect(layout(result.markdown).markdown).toBe(result.markdown)
+  })
+  it('已有一级标题和纯文本首行标题都能套用品牌色，同时保留一级标题语义', () => {
+    for (const preamble of ['# 周末去看海', '周末去看海']) {
+      const source = preamble + '\n\n我坐在沙滩上，远远看着渔船回港。'
+      for (const scene of ['personal', 'tutorial', 'event'] as const) {
+        const el = document.createElement('div')
+        el.innerHTML = renderArticle(layout(source, scene).markdown, options).html
+        expect(el.querySelector('h1')?.textContent?.trim()).toBe('周末去看海')
+        expect(el.innerHTML).toContain(green)
+      }
+    }
+  })
+  it('无小标题的长文突出一段开头，保留作者的正文和分隔', () => {
+    const source = '# 周末去看海\n\n' + essay + '\n\n---\n\n**最后还是决定回家。**'
+    const result = layout(source)
+    expect(result.summary.headings).toBe(1)
+    expect(result.summary.cards).toBe(1)
+    expect(result.markdown).toContain('kind="lead"')
+    const el = document.createElement('div')
+    el.innerHTML = renderArticle(result.markdown, options).html
+    expect(el.querySelector('hr')).not.toBeNull()
+    expect(el.textContent).toContain('最后还是决定回家。')
+  })
   it('已有动图计入上限，灰色品牌用静态素材，短稿无动图', () => {
     expect(layout(':::card-border\n:::gif-wave\n:::\n:::\n\n' + essay).summary.gifs).toBe(0)
     expect(layout(event + '\n\n![](https://example.org/cat.GIF?v=1)').summary.gifs).toBe(1)

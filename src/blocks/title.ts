@@ -5,7 +5,9 @@ import { esc, html } from './_utils'
 const TITLE_COLOR = '#222'
 
 function titleTag(params: Record<string, string>, fallback: string) {
-  if (params.auto !== 'jinshu-v1' || params.kind !== 'heading') return fallback
+  if (params.auto !== 'jinshu-v1') return fallback
+  if (params.kind === 'main') return 'h1'
+  if (params.kind !== 'heading') return fallback
   return params.level === '3' ? 'h3' : 'h2'
 }
 
@@ -38,7 +40,7 @@ const blocks: BlockDef[] = [
       const tag = titleTag(params, 'section')
       return html`
       <section style="margin: 1.8em 0 1em; padding-left: 12px; border-left: 5px solid ${ctx.color.main};">
-        <${tag} style="margin: 0; font-size: ${ctx.fontSize * 1.2}px; font-weight: bold; color: ${TITLE_COLOR}; line-height: 1.5;">
+        <${tag} style="margin: 0; font-size: ${ctx.fontSize * (tag === 'h1' ? 1.6 : 1.2)}px; font-weight: bold; color: ${TITLE_COLOR}; line-height: 1.5;">
           ${ctx.renderInline(raw.trim())}</${tag}>
         ${params.sub && html`<section style="font-size: 12px; color: #999; letter-spacing: 1px; margin-top: 2px;">${esc(params.sub)}</section>`}
       </section>`
@@ -55,7 +57,7 @@ const blocks: BlockDef[] = [
       return html`
       <section style="margin: 1.8em 0 1em; text-align: center;">
         <${tag} style="margin: 0; display: inline-block; padding: 6px 22px; border-radius: 999px; background: ${ctx.color.main}; color: ${params.auto === 'jinshu-v1' ? legible('#ffffff', ctx.color.main, 4.5) : '#fff'};
-          font-size: ${ctx.fontSize * 1.1}px; font-weight: bold; letter-spacing: 1px; box-shadow: 0 4px 10px ${ctx.color.alpha(0.3)};">
+          font-size: ${ctx.fontSize * (tag === 'h1' ? 1.55 : 1.1)}px; font-weight: bold; line-height: 1.5; letter-spacing: 1px; box-shadow: 0 4px 10px ${ctx.color.alpha(0.3)};">
           ${ctx.renderInline(raw.trim())}</${tag}>
       </section>`
     },
@@ -70,7 +72,7 @@ const blocks: BlockDef[] = [
       const tag = titleTag(params, 'span')
       return html`
       <section style="margin: 1.8em 0 1em;">
-        <${tag} style="margin: 0; display: inline; font-size: ${ctx.fontSize * 1.25}px; font-weight: bold; color: ${TITLE_COLOR}; padding: 0 4px;
+        <${tag} style="margin: 0; display: inline; font-size: ${ctx.fontSize * (tag === 'h1' ? 1.6 : 1.25)}px; font-weight: bold; color: ${tag === 'h1' ? legible(ctx.color.main, '#ffffff', 4.5) : TITLE_COLOR}; padding: 0 4px;
           box-shadow: inset 0 -0.5em 0 ${ctx.color.alpha(0.35)};">${ctx.renderInline(raw.trim())}</${tag}>
       </section>`
     },

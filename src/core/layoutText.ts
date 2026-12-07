@@ -6,6 +6,13 @@ export const fieldOf = (line: string) => line.match(FIELD)
 
 /** 内部排版容器保留作者每一行源码，只在渲染时设置行距和字段标签。 */
 export function renderLayoutText(raw: string, role: string, ctx: BlockContext) {
+  if (role === 'lead') {
+    return '<section style="padding:6px 16px;margin:1.25em 0;border-left:3px solid ' + ctx.color.main +
+      ';background:' + ctx.color.tint(0.94) + ';border-radius:0 6px 6px 0">' + ctx.render(raw) + '</section>'
+  }
+  if (role === 'personal-rich' || role === 'tutorial-rich' || role === 'event-rich') {
+    return '<section class="wx-layout-' + role + '">' + ctx.render(raw) + '</section>'
+  }
   const fieldCard = role === 'fields'
   const ink = legible(ctx.color.main, ctx.color.tint(0.92), 4.5)
   const rhythm = role === 'personal' ? 'margin:1.15em 0;line-height:1.9' : role === 'tutorial' ? 'margin:0.85em 0;line-height:1.8' : 'margin:0.7em 0;line-height:1.75'

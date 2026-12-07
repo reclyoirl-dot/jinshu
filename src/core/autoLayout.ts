@@ -21,7 +21,7 @@ interface Unit {
   kind: 'paragraph' | 'heading' | 'quote' | 'main'
   text: string
   field?: string
-  plainLines: boolean
+  prose?: 'lines' | 'markdown'
 }
 
 function bodyTokens(doc: Text) {
@@ -86,23 +86,38 @@ function collect(doc: Text) {
     if (/^\s*:::/m.test(raw)) continue
     const inline = tokens[i + 1]
     const lines = raw.split('\n')
-    const plainLines = inline?.type === 'inline' && !!inline.children?.every(t => t.type === 'text' || t.type === 'softbreak')
-    const add = (kind: Unit['kind'], from: number, to: number, text: string, field?: string) =>
-      units.push({ kind, from, to, text: text.trim(), field, plainLines })
+    const add = (kind: Unit['kind'], from: number, to: number, text: string, field?: string, prose?: Unit['prose']) =>
+      units.push({ kind, from, to, text: text.trim(), field, prose })
     if (token.type === 'heading_open' && (token.tag === 'h1' || token.tag === 'h2' || token.tag === 'h3')) {
       add(token.tag === 'h1' ? 'main' : 'heading', start.from, end.to, inline.content)
     } else if (token.type === 'paragraph_open') {
+      const children = (inline.children ?? []).filter(t => t.type !== 'text' || t.content)
+      const text = inline.content.trim()
+      const plainLines = children.every(t => t.type === 'text' || t.type === 'softbreak')
+      const field = lines.length === 1 ? fieldOf(raw)?.[2] : undefined
+      const fullyBold = children[0]?.type === 'strong_open' && children.at(-1)?.type === 'strong_close' &&
+        children.filter(t => t.type === 'strong_open').length === 1 && children.every(t => t.type !== 'image' && t.type !== 'html_inline')
+      const titleText = fullyBold ? text.slice(2, -2) : text
+      const shortTitle = lines.length === 1 && titleText.length >= 3 && titleText.length <= 32 &&
+        !/[。！？.!?；;：:，,“”「」]/.test(titleText) && !field && !tip.test(titleText)
+      const following = tokens[i + 3]
+      if (shortTitle && fullyBold) {
+        add('heading', start.from, end.to, titleText)
+        continue
+      }
+      if (shortTitle && plainLines && i === 0 && !step.test(text) && following?.type === 'paragraph_open') {
+        add('main', start.from, end.to, text)
+        continue
+      }
       // 普通文本中单个换行也是段落边界。含跨行 Markdown 时保留解析器给出的整体。
-      const perLine = plainLines || lines.every(line => fieldOf(line))
-      if (perLine) {
+      if (plainLines || lines.every(line => fieldOf(line))) {
         for (let n = start.number; n <= end.number; n++) {
           const line = doc.line(n)
-          const field = fieldOf(line.text)
-          add('paragraph', line.from, line.to, line.text, field?.[2])
+          add('paragraph', line.from, line.to, line.text, fieldOf(line.text)?.[2], plainLines ? 'lines' : undefined)
         }
       } else {
-        const field = lines.length === 1 ? fieldOf(raw) : null
-        add('paragraph', start.from, end.to, inline.content, field?.[2])
+        const hasText = children.some(t => t.type === 'text' && t.content.trim() || t.type === 'code_inline')
+        add('paragraph', start.from, end.to, text, field, hasText ? 'markdown' : undefined)
       }
     } else if (token.type === 'ordered_list_open') {
       const actions = lines.filter(line => /^\s*\d+[.)]\s+(?:\*\*)?(?:打开|准备|进入|选择|下载|安装|设置|填写|点击|确认|保存|检查|导出)/.test(line))
@@ -185,13 +200,16 @@ export function autoLayout(source: string, primary: string, choice: SceneChoice 
   }
 
   const titles = { personal: 'title-highlight', tutorial: 'title-leftbar', event: 'title-pill' }
+  const lead = scene === 'personal' && size >= 400 && paragraphs.length >= 5 &&
+    steps < 2 && !units.some(u => u.kind === 'heading')
+    ? paragraphs.find(u => u.prose)
+    : undefined
   let emphasized = 0
   const prose: Unit[] = []
   for (let i = 0; i < units.length; i++) {
     const u = units[i]
-    if (u.kind === 'main') continue
-    if (u.kind === 'heading' || (steps >= 2 && shortStep(u) && u.kind === 'paragraph')) {
-      wrap(u.from, u.to, titles[scene], 'heading')
+    if (u.kind === 'main' || u.kind === 'heading' || (steps >= 2 && shortStep(u) && u.kind === 'paragraph')) {
+      wrap(u.from, u.to, titles[scene], u.kind === 'main' ? 'main' : 'heading')
       summary.headings++
     } else if (scene === 'event' && u.field) {
       let end = u.to
@@ -210,7 +228,10 @@ export function autoLayout(source: string, primary: string, choice: SceneChoice 
       wrap(u.from, u.to, scene === 'tutorial' ? 'card-dashed' : 'card-border', 'tip')
       summary.cards++
       emphasized++
-    } else if (u.kind === 'paragraph' && u.plainLines) {
+    } else if (u === lead) {
+      wrap(u.from, u.to, 'layout-text', 'lead')
+      summary.cards++
+    } else if (u.kind === 'paragraph' && u.prose) {
       prose.push(u)
       summary.paragraphs++
     }
@@ -219,10 +240,10 @@ export function autoLayout(source: string, primary: string, choice: SceneChoice 
   for (let i = 0; i < prose.length; i++) {
     const first = prose[i]
     let end = first.to
-    while (prose[i + 1] && !insertions.has(prose[i + 1].from) && !doc.sliceString(end, prose[i + 1].from).trim()) {
+    while (prose[i + 1] && prose[i + 1].prose === first.prose && !insertions.has(prose[i + 1].from) && !doc.sliceString(end, prose[i + 1].from).trim()) {
       end = prose[++i].to
     }
-    wrap(first.from, end, 'layout-text', scene)
+    wrap(first.from, end, 'layout-text', first.prose === 'lines' ? scene : scene + '-rich')
   }
   const add = ChangeSet.of([...insertions].sort(([a], [b]) => a - b).map(([from, parts]) => ({ from, insert: parts.join('') })), doc.length)
   const markdown = add.apply(doc).sliceString(0, undefined, source.includes('\r\n') ? '\r\n' : '\n')

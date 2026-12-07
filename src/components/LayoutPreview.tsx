@@ -32,6 +32,8 @@ export default function LayoutPreview({ close }: { close: () => void }) {
   const { headings, cards, dividers, gifs, paragraphs } = layout.summary
   const counts = [[headings, ' 处标题'], [cards, ' 张卡片'], [gifs, ' 处动图'], [dividers, ' 处分隔'], [paragraphs, ' 段正文']]
   const details = counts.filter(([n]) => n).map(([n, label]) => String(n) + label).join(' · ')
+  const unchanged = layout.changes.empty
+  const description = details || '未找到可自动排版的标题或正文'
   const retry = failed !== null && failed === layout.markdown.replace(/\r\n/g, '\n')
 
   function backToEditor() {
@@ -46,7 +48,7 @@ export default function LayoutPreview({ close }: { close: () => void }) {
       toast('原稿正在更新，请查看最新预览后应用', 'warning')
       return
     }
-    if (!layout.changes.empty) view.dispatch({ changes: layout.changes, annotations: isolateHistory.of('full') })
+    if (!unchanged) view.dispatch({ changes: layout.changes, annotations: isolateHistory.of('full') })
     if (!copy) {
       toast('已应用排版')
       backToEditor()
@@ -59,7 +61,7 @@ export default function LayoutPreview({ close }: { close: () => void }) {
     } catch {
       if (active.current) {
         setFailed(layout.markdown.replace(/\r\n/g, '\n'))
-        toast('排版已应用，复制失败。请重试复制。', 'warning')
+        toast(unchanged && !retry ? '复制失败。请重试复制。' : '排版已应用，复制失败。请重试复制。', 'warning')
       }
     } finally {
       if (active.current) setCopying(false)
@@ -72,11 +74,11 @@ export default function LayoutPreview({ close }: { close: () => void }) {
       <button className={iconBtn} aria-label="关闭自动排版" onClick={backToEditor}><X size={16} /></button>
     </div>
     <Segmented value={choice} options={choices} size="sm" onChange={value => { setChoice(value); setOriginal(false); setFailed(null) }} />
-    <p aria-live="polite" className="m-0 text-xs text-slate-500">{scenes[layout.scene]} · {details || '正文按主题排版'}</p>
+    <p aria-live="polite" className="m-0 text-xs text-slate-500">{scenes[layout.scene]} · {description}</p>
     <div className="flex flex-wrap items-center gap-1.5">
       <button className="rounded-md border-0 bg-brand px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-        disabled={copying || !doc.content.trim()} onClick={() => apply(true)}>{copying ? '复制中…' : retry ? '重试复制' : '应用并复制'}</button>
-      <button className={secondary} disabled={copying || !doc.content.trim()} onClick={() => apply(false)}>只应用</button>
+        disabled={copying || !doc.content.trim()} onClick={() => apply(true)}>{copying ? '复制中…' : retry ? '重试复制' : unchanged ? '复制正文' : '应用并复制'}</button>
+      <button className={secondary + ' disabled:opacity-50'} disabled={copying || unchanged || !doc.content.trim()} onClick={() => apply(false)}>只应用</button>
       <button className={secondary} aria-pressed={original} onClick={() => setOriginal(!original)}>{original ? '查看排版' : '查看原稿'}</button>
     </div>
   </div>
