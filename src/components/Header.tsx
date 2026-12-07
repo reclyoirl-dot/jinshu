@@ -155,7 +155,7 @@ function DocMenu({ fileActions }: { fileActions: FileAction[] }) {
   )
 }
 
-export default function Header({ layoutOpen }: { layoutOpen: boolean }) {
+export default function Header() {
   const style = useResolvedStyle()
   const dark = useStudio((s) => s.dark)
   const { setDark, newDoc } = useStudio.getState()
@@ -248,11 +248,9 @@ export default function Header({ layoutOpen }: { layoutOpen: boolean }) {
           <Github size={18} />
         </a>
         <button
-          hidden={layoutOpen}
           onClick={copy}
           className={cx(
-            layoutOpen ? 'hidden' : 'inline-flex',
-            'ml-1.5 h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border-0 px-3.5 text-sm font-semibold text-white shadow-md transition-all hover:-translate-y-px sm:px-4',
+            'ml-1.5 inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border-0 px-3.5 text-sm font-semibold text-white shadow-md transition-all hover:-translate-y-px sm:px-4',
             copied
               ? 'bg-emerald-600 shadow-emerald-600/30'
               : 'bg-gradient-to-r from-[#10c96b] to-[#07a352] shadow-brand/30 hover:shadow-lg hover:shadow-brand/40',

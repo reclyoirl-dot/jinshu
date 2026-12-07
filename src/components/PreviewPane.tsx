@@ -1,5 +1,5 @@
 import { ChevronLeft, Monitor, MoreHorizontal, Smartphone } from 'lucide-react'
-import { useCallback, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, type MouseEvent } from 'react'
 import type { LintIssue } from '../core/lint'
 import { jumpToLine } from '../editorBridge'
 import { registerScroll } from '../scrollSync'
@@ -34,7 +34,7 @@ function StatusBar() {
   )
 }
 
-export default function PreviewPane({ html, issues, controls }: { html: string; issues: LintIssue[]; controls?: ReactNode }) {
+export default function PreviewPane({ html, issues }: { html: string; issues: LintIssue[] }) {
   const doc = useCurrentDoc()
   const accountName = useStudio((s) => s.accountName)
   const mode = useStudio((s) => s.previewMode)
@@ -44,7 +44,6 @@ export default function PreviewPane({ html, issues, controls }: { html: string; 
 
   // 点击预览里的素材，编辑器跳到对应的 ::: 行（data-line 只存在于预览，复制时会被去掉）
   const onPreviewClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (controls) return
     const el = (e.target as Element).closest('[data-line]')
     if (!el || window.getSelection()?.toString()) return
     if (jumpToLine(Number(el.getAttribute('data-line'))) && !window.matchMedia('(min-width: 1024px)').matches) setMobileTab('edit')
@@ -86,7 +85,6 @@ export default function PreviewPane({ html, issues, controls }: { html: string; 
           />
         </div>
       </div>
-      {controls}
       <div ref={scrollRef} className="preview-bg thin-scroll min-h-0 flex-1 overflow-y-auto">
         {mode === 'phone' ? (
           <div className="mx-auto my-6 w-[390px] max-w-[calc(100%-24px)] rounded-[46px] bg-[#1c1c1e] p-[10px] shadow-2xl shadow-slate-900/25 ring-1 ring-black/5">

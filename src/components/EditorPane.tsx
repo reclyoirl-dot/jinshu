@@ -6,7 +6,6 @@ import { EditorView, keymap } from '@codemirror/view'
 import CodeMirror from '@uiw/react-codemirror'
 import {
   Bold,
-  WandSparkles,
   Undo2,
   CheckCircle2,
   Code,
@@ -112,7 +111,7 @@ function countWords(src: string) {
   return cjk + words
 }
 
-export default function EditorPane({ onLayout }: { onLayout: () => void }) {
+export default function EditorPane() {
   const doc = useCurrentDoc()
   const setContent = useStudio((s) => s.setContent)
   const saveContent = useCallback((value: string) => setContent(value, doc.id), [doc.id, setContent])
@@ -148,10 +147,6 @@ export default function EditorPane({ onLayout }: { onLayout: () => void }) {
     <div className="flex h-full min-w-0 flex-col bg-white dark:bg-[#1b1d23]">
       <div className="flex h-12 shrink-0 border-b border-slate-200/80 dark:border-white/10">
         <BrandColor />
-        <button type="button" disabled={!doc.content.trim()} onClick={onLayout}
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border-0 bg-brand px-2.5 text-xs font-semibold text-white disabled:opacity-50">
-          <WandSparkles size={15} /> 自动排版
-        </button>
         <ParagraphStylePicker key={doc.id} />
         <div className="thin-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-2">
           {GROUPS.map((group, gi) => (
