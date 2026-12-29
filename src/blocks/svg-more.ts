@@ -1,5 +1,6 @@
 import type { BlockDef } from '../core/types'
 import { esc, extractImages, html, lines, SAMPLE_IMG, splitFirst } from './_utils'
+import { units, wrapText } from './_svgText'
 
 // 复用 svg.ts 的无 id 工具思路；所有 SMIL 仅依赖本元素或冒泡的 click。
 const FONT = "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif"
@@ -7,30 +8,6 @@ const EASE = 'calcMode="spline" keyTimes="0;1" keySplines="0.22 0.7 0.25 1"'
 const svg = (w: number, h: number, body: string) =>
   html`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" style="display:block;width:100%;height:auto;overflow:hidden;" font-family="${FONT}">${body}</svg>`
 const wrap = (inner: string) => html`<section style="margin:1.4em 0;line-height:0;">${inner}</section>`
-const units = (s: string) => Array.from(s).reduce((n, ch) => n + (/[\u0000-ÿ]/.test(ch) ? 0.58 : 1), 0)
-
-/** 不能出现在行首的标点（避头点） */
-const NO_LINE_START = /[，。、；：？！）》」』”’,.;:?!)]/
-
-function wrapText(s: string, maxUnits: number): string[] {
-  const out: string[] = []
-  for (const para of s.split(/\n+/)) {
-    let line = ''
-    let width = 0
-    for (const ch of Array.from(para.trim())) {
-      const cw = /[\u0000-ÿ]/.test(ch) ? 0.58 : 1
-      if (width + cw > maxUnits && line && !NO_LINE_START.test(ch)) {
-        out.push(line)
-        line = ''
-        width = 0
-      }
-      line += ch
-      width += cw
-    }
-    if (line) out.push(line)
-  }
-  return out
-}
 
 const plain = (s: string) => s
   .replace(/!\[[^\]]*\]\([^)]*\)/g, '')

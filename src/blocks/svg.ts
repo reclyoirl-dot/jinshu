@@ -1,5 +1,6 @@
 import type { BlockDef } from '../core/types'
 import { esc, html, lines, splitFirst, splitQA } from './_utils'
+import { units, wrapText } from './_svgText'
 
 /**
  * SVG 动效素材：使用 SMIL 动画（<animate> / <animateTransform> / <set>），公众号支持这类内联 SVG，
@@ -12,33 +13,6 @@ const svg = (w: number, h: number, body: string, style = '') =>
   html`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" style="display: block; width: 100%; ${style}">${body}</svg>`
 
 const wrap = (inner: string, margin = '1.2em 0') => html`<section style="margin: ${margin}; line-height: 0;">${inner}</section>`
-
-/** 估算文字宽度：中文 1em，英文数字约 0.58em */
-const units = (s: string) => Array.from(s).reduce((n, ch) => n + (/[\u0000-ÿ]/.test(ch) ? 0.58 : 1), 0)
-
-/** 按宽度把文字切成多行（SVG 文本不会自动换行） */
-/** 不能出现在行首的标点（避头点） */
-const NO_LINE_START = /[，。、；：？！）》」』”’,.;:?!)]/
-
-function wrapText(s: string, maxUnits: number): string[] {
-  const out: string[] = []
-  for (const para of s.split(/\n+/)) {
-    let line = ''
-    let w = 0
-    for (const ch of Array.from(para.trim())) {
-      const cw = /[\u0000-ÿ]/.test(ch) ? 0.58 : 1
-      if (w + cw > maxUnits && line && !NO_LINE_START.test(ch)) {
-        out.push(line)
-        line = ''
-        w = 0
-      }
-      line += ch
-      w += cw
-    }
-    if (line) out.push(line)
-  }
-  return out
-}
 
 /** 去掉 Markdown 标记，SVG 里只能放纯文本 */
 const plain = (s: string) =>
